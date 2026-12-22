@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26 Years of Gold: price of 10 g in India, 2000–2026</title>
+<meta name="claude:search" content="An animated data story of the price of 10 grams of gold in India from 2000 to 2026, told in seven chapters. Press play to watch a glowing gold line chart draw itself year by year with callouts for the biggest jumps and crashes, chapter title cards and a closing verdict. Dark background with gold and red accents and a synthesized soundtrack. Also known as a motion graphic, explainer video or chart animation.">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  #stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); display: block; }
+  #ui { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px; display: flex; gap: 14px; align-items: center;
+        background: linear-gradient(transparent, rgba(0,0,0,.75)); opacity: 0; transition: opacity .25s; }
+  body:hover #ui, #ui.show { opacity: 1; }
+  #ui button { all: unset; cursor: pointer; color: #F4C553; font: 600 15px Inter, system-ui, sans-serif; padding: 8px 14px;
+               border: 1px solid rgba(244,197,83,.5); border-radius: 999px; }
+  #ui button:focus-visible { outline: 2px solid #F4C553; outline-offset: 2px; }
+  #bar { flex: 1; height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; cursor: pointer; position: relative; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #F4C553; border-radius: 3px; }
+  #time { color: rgba(246,241,231,.7); font: 500 13px Inter, system-ui, sans-serif; min-width: 92px; text-align: right; }
+  body.render #ui { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<div id="ui" class="show">
+  <button id="play" aria-label="Play or pause">▶ Play</button>
+  <div id="bar" role="slider" aria-label="Seek"><div id="fill"></div></div>
+  <span id="time">0:00 / 1:30</span>
+  <button id="snd" aria-label="Toggle sound">Sound on</button>
+</div>
+<audio id="aud" src="audio.mp3" preload="auto"></audio>
+<script>
+'use strict';
+// ───────────────────────── constants ─────────────────────────
+const W = 1920, H = 1080, DUR = 90;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let SCALE = 1;
+window.setScale = s => { SCALE = s; cv.width = Math.round(W * s); cv.height = Math.round(H * s); };
+
+const FONT = 'Inter, "Inter Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const F = (w, s) => `${w} ${s}px ${FONT}`;
+const GOLD = '#F4C553', GOLD_D = '#B8832A', GOLD_L = '#FFE7A3', RED = '#FF5A4E', INK = '#F6F1E7';
+const MUTED = 'rgba(246,241,231,0.62)', DIM = 'rgba(246,241,231,0.38)';
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const inv = (a, b, x) => clamp((x - a) / (b - a));
+const eIO = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const eOut = u => 1 - Math.pow(1 - u, 3);
+const eOutExpo = u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u);
+const eBack = u => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+const eIn = u => u * u * u;
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const inr = v => '₹' + Math.round(v).toLocaleString('en-IN');
+
+// ───────────────────────── data ─────────────────────────
+// 2000–2025: annual average price of 24K gold, ₹ per 10 g (India). Plotted at mid-year.
+// 2025-12 / 2026: market levels on key dates (IBJA benchmark & retail quotes).
+const ANNUAL = [[2000,4400],[2001,4300],[2002,4990],[2003,5600],[2004,5850],[2005,7000],[2006,8400],[2007,10800],
+  [2008,12500],[2009,14500],[2010,18500],[2011,26400],[2012,31050],[2013,29600],[2014,28006],[2015,26343],
+  [2016,28623],[2017,29667],[2018,31438],[2019,35220],[2020,48651],[2021,48720],[2022,52670],[2023,65330],
+  [2024,77913],[2025,103870]];
+const PTS = ANNUAL.map(([y, v]) => ({ x: y + .5, v, label: String(y) }));
+PTS.push({ x: 2025.97, v: 133195, label: 'DEC 2025' }, { x: 2026.08, v: 175340, label: 'JAN 2026' },
+  { x: 2026.54, v: 141000, label: 'JUL 2026' }, { x: 2026.89, v: 123893, label: 'NOV 2026' },
+  { x: 2026.97, v: 126000, label: 'DEC 2026' });
+
+function valueAt(x) {
+  if (x <= PTS[0].x) return PTS[0].v;
+  for (let i = 1; i < PTS.length; i++) if (x <= PTS[i].x) {
+    const a = PTS[i - 1], b = PTS[i]; return lerp(a.v, b.v, (x - a.x) / (b.x - a.x));
+  }
+  return PTS[PTS.length - 1].v;
+}
+function labelAt(x) { let best = PTS[0], d = 1e9; for (const p of PTS) { const e = Math.abs(p.x - x); if (e < d) { d = e; best = p; } } return best.label; }
+function maxUpTo(x) { let m = valueAt(x); for (const p of PTS) if (p.x <= x && p.v > m) m = p.v; return m; }
+
+// ───────────────────────── timeline ─────────────────────────
+const CARDS = [
+  { t: 11.0, n: '01', title: 'The Quiet Years',    years: '2000 – 2005', sub: 'When gold was the boring asset nobody talked about.' },
+  { t: 19.5, n: '02', title: 'The Slow Burn',      years: '2006 – 2008', sub: 'Prices start climbing. Then Wall Street breaks.' },
+  { t: 28.0, n: '03', title: 'The Crisis Rally',   years: '2009 – 2012', sub: 'The world panics. Gold becomes the safe harbour.' },
+  { t: 37.5, n: '04', title: 'The Lost Years',     years: '2013 – 2018', sub: 'What goes up… stalls.' },
+  { t: 47.0, n: '05', title: 'The Pandemic Spike', years: '2019 – 2021', sub: 'A virus freezes the world. Gold catches fire.' },
+  { t: 56.0, n: '06', title: 'The Gold Rush',      years: '2022 – 2025', sub: 'Wars, inflation, central banks hoarding. Records fall.' },
+  { t: 66.0, n: '07', title: 'The Crash',          years: '2026',        sub: 'The higher it climbs…' },
+];
+const CARD_LEN = 2.5, WIPE = 0.5;
+
+// chart head (x in years) keyframes [t, x]
+const K = [[13.6,2000.5],[15.2,2001.5],[16.4,2001.5],[19.2,2005.5],
+  [22.0,2005.5],[24.0,2007.5],[25.6,2007.5],[26.4,2008.5],[27.9,2008.5],
+  [30.5,2008.5],[32.3,2010.5],[33.3,2011.5],[35.4,2011.5],[36.8,2012.5],[37.4,2012.5],
+  [40.0,2012.5],[42.6,2015.5],[44.6,2015.5],[46.8,2018.5],
+  [49.5,2018.5],[50.6,2019.5],[51.8,2020.5],[54.2,2020.5],[55.7,2021.5],
+  [58.5,2021.5],[59.6,2022.5],[60.8,2023.5],[62.2,2023.5],[62.9,2024.5],[63.6,2025.5],[64.8,2025.5],[65.7,2025.97],
+  [68.5,2025.97],[69.6,2026.08],[72.0,2026.08],[74.0,2026.54],[75.0,2026.89],[76.4,2026.89],[77.0,2026.97]];
+function headAt(t) {
+  if (t <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) if (t <= K[i][0]) {
+    const [t0, x0] = K[i - 1], [t1, x1] = K[i];
+    return lerp(x0, x1, eIO((t - t0) / (t1 - t0)));
+  }
+  return K[K.length - 1][1];
+}
+
+const ANN = [
+  { x: 2001.5, t0: 15.2, t1: 19.1, c: RED,  badge: '−2.3%',  head: 'Gold actually got cheaper', sub: '2001 · world gold prices near a 20-year low' },
+  { x: 2007.5, t0: 24.0, t1: 25.9, c: GOLD, badge: '+28.6%', head: 'Crosses ₹10,000 for the first time', sub: '2007 · a steady climb begins' },
+  { x: 2008.5, t0: 26.4, t1: 28.0, c: GOLD, badge: '+15.7%', head: 'Lehman Brothers collapses', sub: '2008 · panic sends money into gold' },
+  { x: 2011.5, t0: 33.3, t1: 37.5, c: GOLD, badge: '+42.7%', head: 'Biggest jump of the century', sub: '2011 · Euro debt crisis + US credit downgrade', big: true },
+  { x: 2015.5, t0: 42.6, t1: 46.4, c: RED,  badge: '−15%',   head: 'Three straight years of decline', sub: '2013–15 · taper tantrum, import duty hiked to 10%, strong dollar' },
+  { x: 2020.5, t0: 51.8, t1: 55.6, c: GOLD, badge: '+38.1%', head: 'COVID-19: the world runs to safety', sub: '2020 · lockdowns, rate cuts, money printing', big: true },
+  { x: 2023.5, t0: 60.8, t1: 62.8, c: GOLD, badge: '+24.0%', head: 'Central banks buy gold at a record pace', sub: '2023 · wars and inflation fears' },
+  { x: 2025.5, t0: 63.6, t1: 66.0, c: GOLD, badge: '+33.3%', head: 'The ₹1 LAKH barrier falls', sub: '2025 · tariff wars and a weaker dollar', big: true },
+  { x: 2026.08, t0: 69.6, t1: 73.8, c: GOLD, badge: 'ALL-TIME HIGH', head: '₹1,75,340 per 10 grams', sub: '29 January 2026 · IBJA benchmark', big: true },
+  { x: 2026.89, t0: 75.0, t1: 77.4, c: RED,  badge: '−29%',  head: 'From record to rout', sub: 'Worst quarter in 13 years · back near ₹1.24 lakh', big: true },
+];
+const IMPACTS = [{ t: 4.6, a: 16, f: .55 }, { t: 33.3, a: 10, f: .28 }, { t: 51.8, a: 10, f: .28 }, { t: 63.6, a: 10, f: .3 },
+  { t: 69.6, a: 20, f: .6 }, { t: 75.0, a: 14, f: .0, red: .35 }];
+
+// ───────────────────────── plot geometry ─────────────────────────
+const X0 = 150, X1 = 1770, Y0 = 236, Y1 = 930;
+function cam(t) {
+  let ymax = 0, xmax = 0; const n = 12;
+  for (let i = 0; i < n; i++) {
+    const h = headAt(t - i * .065);
+    ymax += Math.max(9000, maxUpTo(h) * 1.3); xmax += Math.max(2006.4, h + 1.6);
+  }
+  ymax /= n; xmax /= n;
+  const z = eIO(inv(68.3, 69.5, t)) * (1 - eIO(inv(77.4, 79.4, t)));
+  let xmin = lerp(2000, 2017.5, z);
+  const o = eIO(inv(77.4, 79.4, t));
+  xmax = lerp(xmax, 2027.5, o); ymax = lerp(ymax, 175340 * 1.2, o);
+  return { xmin, xmax, ymax, h: headAt(t) };
+}
+let C; // current camera
+const px = x => X0 + (x - C.xmin) / (C.xmax - C.xmin) * (X1 - X0);
+const py = v => Y1 - v / C.ymax * (Y1 - Y0);
+
+// ───────────────────────── shared assets (deterministic) ─────────────────────────
+const GRAIN = [];
+(function makeGrain() {
+  for (let k = 0; k < 4; k++) {
+    const g = document.createElement('canvas'); g.width = g.height = 256;
+    const gc = g.getContext('2d'), im = gc.createImageData(256, 256), r = rng(101 + k);
+    for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 20; }
+    gc.putImageData(im, 0, 0); GRAIN.push(g);
+  }
+})();
+const DUST = (() => { const r = rng(7), a = []; for (let i = 0; i < 90; i++) a.push({ x: r(), y: r(), s: .6 + r() * 2.4, sp: .008 + r() * .025, ph: r() * 6.28, al: .15 + r() * .5 }); return a; })();
+
+// ───────────────────────── drawing helpers ─────────────────────────
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function goldGrad(x0, y0, x1, y1, c = ctx) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, GOLD_L); g.addColorStop(.45, GOLD); g.addColorStop(1, GOLD_D); return g;
+}
+function text(s, x, y, font, color, align = 'left', alpha = 1, track = 0) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (track) ctx.letterSpacing = track + 'px';
+  ctx.fillText(s, x, y); ctx.restore();
+}
+// blur-in entrance: alpha, y offset, blur
+function blurIn(t, t0, dur = .35, dy = 22) {
+  const u = inv(t0, t0 + dur, t), e = eOut(u);
+  return { a: e, dy: (1 - e) * dy, b: (1 - e) * 12 };
+}
+function withFx(fx, fn) {
+  if (fx.a <= 0) return; ctx.save(); ctx.globalAlpha *= fx.a; if (fx.b > .3) ctx.filter = `blur(${fx.b.toFixed(1)}px)`;
+  ctx.translate(0, fx.dy); fn(); ctx.restore();
+}
+function shine(x, y, w, h, t, period = 3, t0 = 0, c = ctx) {
+  // diagonal light sweep; caller clips or composites it onto glyphs only
+  const u = ((((t - t0) % period) + period) % period) / period * 1.6 - .3;
+  const cx = x + u * w, g = c.createLinearGradient(cx - 120, y, cx + 120, y + h);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+}
+const OFF = document.createElement('canvas'), octx = OFF.getContext('2d');
+function measure(s, size, weight, track = -size * .03) { ctx.save(); ctx.font = F(weight, size); ctx.letterSpacing = track + 'px'; const w = ctx.measureText(s).width; ctx.restore(); return w; }
+function bigGoldText(s, x, y, size, weight, t, align = 'center', shineT0 = 0) {
+  const track = -size * .03, w = measure(s, size, weight, track);
+  const pad = size * .5, bw = w + pad * 2, bh = size * 1.5, by = size * 1.1, k = SCALE;
+  OFF.width = Math.ceil(bw * k); OFF.height = Math.ceil(bh * k);
+  octx.setTransform(k, 0, 0, k, 0, 0); octx.font = F(weight, size); octx.letterSpacing = track + 'px';
+  octx.textAlign = 'left'; octx.textBaseline = 'alphabetic';
+  octx.fillStyle = goldGrad(0, by - size * .8, 0, by + size * .1, octx); octx.fillText(s, pad, by);
+  octx.globalCompositeOperation = 'source-atop'; shine(0, 0, bw, bh, t, 3.2, shineT0, octx);
+  octx.globalCompositeOperation = 'source-over';
+  const lx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.save(); ctx.shadowColor = 'rgba(244,197,83,.45)'; ctx.shadowBlur = size * .25 * SCALE;
+  ctx.drawImage(OFF, lx - pad, y - by, bw, bh); ctx.restore();
+  return w;
+}
+function ingot(cx, cy, s, t) {
+  // stylised gold bar: top face + front face + side, with moving specular
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.shadowColor = 'rgba(244,197,83,.35)'; ctx.shadowBlur = 60;
+  const front = new Path2D('M-150 10 L150 10 L170 70 L-170 70 Z');
+  const top = new Path2D('M-120 -40 L120 -40 L150 10 L-150 10 Z');
+  ctx.fillStyle = goldGrad(0, 10, 0, 70); ctx.fill(front);
+  ctx.shadowBlur = 0;
+  const g = ctx.createLinearGradient(0, -40, 0, 10); g.addColorStop(0, '#FFF1C2'); g.addColorStop(1, '#E2AE45');
+  ctx.fillStyle = g; ctx.fill(top);
+  ctx.save(); ctx.clip(top); shine(-160, -40, 320, 50, t, 2.6); ctx.restore();
+  ctx.save(); ctx.clip(front); ctx.globalAlpha = .7; shine(-170, 10, 340, 60, t + .2, 2.6); ctx.restore();
+  ctx.strokeStyle = 'rgba(120,80,20,.5)'; ctx.lineWidth = 2; ctx.stroke(top); ctx.stroke(front);
+  ctx.font = F(800, 26); ctx.fillStyle = 'rgba(110,70,15,.75)'; ctx.textAlign = 'center'; ctx.letterSpacing = '6px'; ctx.fillText('999.9', 0, -8);
+  ctx.restore();
+}
+
+function background(t, warm = 1) {
+  const g = ctx.createRadialGradient(W * .55, H * .45, 80, W * .5, H * .5, W * .8);
+  g.addColorStop(0, `rgba(${Math.round(34 * warm)},${Math.round(26 * warm)},${Math.round(12 * warm)},1)`);
+  g.addColorStop(1, '#050403');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function dust(t, alpha = 1) {
+  ctx.save();
+  for (const d of DUST) {
+    const y = ((d.y - t * d.sp) % 1 + 1) % 1, x = d.x + Math.sin(t * .4 + d.ph) * .01;
+    ctx.globalAlpha = d.al * alpha * (.6 + .4 * Math.sin(t * 2 + d.ph));
+    ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(x * W, y * H, d.s, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+function finish(t) {
+  // grain + vignette
+  ctx.save(); ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = ctx.createPattern(GRAIN[Math.floor(t * 24) % 4], 'repeat'); ctx.fillRect(0, 0, W, H); ctx.restore();
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, W * .72);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+// ───────────────────────── chart ─────────────────────────
+function niceSteps(range, pxLen, steps, minGap) {
+  // returns [{step, alpha}] primary + fading secondary for smooth axis rescaling
+  const out = []; let prim = steps[steps.length - 1];
+  for (const s of steps) if (s / range * pxLen >= minGap) { prim = s; break; }
+  out.push({ step: prim, a: 1 });
+  const i = steps.indexOf(prim);
+  if (i > 0) { const s = steps[i - 1], g = s / range * pxLen; out.push({ step: s, a: clamp((g - minGap * .5) / (minGap * .5)) }); }
+  return out;
+}
+const fmtAxis = v => v >= 100000 ? '₹' + String(+(v / 100000).toFixed(2)) + ' L' : '₹' + (v / 1000) + 'K';
+
+function drawChart(t) {
+  C = cam(t);
+  background(t);
+  const h = C.h;
+  // grid / y-axis
+  ctx.save();
+  const ys = niceSteps(C.ymax, Y1 - Y0, [1000, 2000, 5000, 10000, 20000, 25000, 50000, 100000], 80);
+  const drawn = [];
+  for (const { step, a } of ys) {
+    for (let v = step; v < C.ymax * .98; v += step) {
+      if (drawn.includes(v)) continue;
+      const y = py(v), near = drawn.some(d => Math.abs(py(d) - y) < 40); drawn.push(v);
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = 'rgba(246,241,231,.07)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke();
+      if (!near) text(fmtAxis(v), X0 - 18, y + 7, F(500, 19), DIM, 'right', a);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(246,241,231,.22)'; ctx.beginPath(); ctx.moveTo(X0, Y1); ctx.lineTo(X1, Y1); ctx.stroke();
+  // x labels
+  const xs = niceSteps(C.xmax - C.xmin, X1 - X0, [1, 2, 5], 62);
+  const seen = new Set();
+  for (const { step, a } of xs) for (let y = 2000; y <= 2026; y += step) {
+    if (seen.has(y)) continue; seen.add(y);
+    const x = px(y + .5); if (x < X0 - 5 || x > X1 + 5) continue;
+    const active = Math.abs(h - (y + .5)) < .5;
+    text(String(y), x, Y1 + 38, F(active ? 700 : 500, 19), active ? GOLD : DIM, 'center', a);
+  }
+  ctx.restore();
+
+  ctx.save(); ctx.beginPath(); ctx.rect(X0 - 4, Y0 - 60, X1 - X0 + 40, Y1 - Y0 + 64); ctx.clip();
+  // red zones (declines)
+  const zones = [[2012.5, 2015.5, 41.5, 47.0], [2026.08, 2026.89, 72.2, 77.4]];
+  for (const [a, b, ta, tb] of zones) {
+    if (h <= a) continue;
+    const al = .1 * inv(ta - 1.5, ta, t) * (t > 77.4 ? .7 : (1 - .65 * inv(tb, tb + 1, t)));
+    const xa = px(a), xb = px(Math.min(b, h));
+    const g = ctx.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, `rgba(255,90,78,${al * 1.4})`); g.addColorStop(1, 'rgba(255,90,78,0)');
+    ctx.fillStyle = g; ctx.fillRect(xa, Y0 - 60, xb - xa, Y1 - Y0 + 60);
+  }
+  // ₹1 lakh line
+  const lk = inv(63.3, 63.9, t);
+  if (lk > 0 && 100000 < C.ymax) {
+    const y = py(100000); ctx.save(); ctx.setLineDash([10, 10]); ctx.strokeStyle = `rgba(244,197,83,${.55 * lk})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(lerp(X0, X1, eOut(lk)), y); ctx.stroke(); ctx.restore();
+    text('₹1 LAKH', X0 + 14, y - 12, F(800, 20), GOLD, 'left', lk, 3);
+  }
+  // build line points
+  const pts = [];
+  for (const p of PTS) if (p.x <= h) pts.push(p);
+  const hv = valueAt(h); if (!pts.length || pts[pts.length - 1].x < h) pts.push({ x: h, v: hv });
+  // area
+  if (pts.length > 1) {
+    ctx.beginPath(); ctx.moveTo(px(pts[0].x), Y1);
+    for (const p of pts) ctx.lineTo(px(p.x), py(p.v));
+    ctx.lineTo(px(h), Y1); ctx.closePath();
+    const g = ctx.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, 'rgba(244,197,83,.30)'); g.addColorStop(1, 'rgba(244,197,83,0)');
+    ctx.fillStyle = g; ctx.fill();
+  }
+  // segments (gold up, red down)
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const seg = PTS.find(p => p.x >= b.x - 1e-9); const prev = PTS[PTS.indexOf(seg) - 1];
+    const down = prev && seg.v < prev.v;
+    ctx.strokeStyle = down ? RED : GOLD;
+    ctx.lineWidth = pass ? 5 : 14; ctx.globalAlpha = pass ? 1 : .22;
+    ctx.beginPath(); ctx.moveTo(px(a.x), py(a.v)); ctx.lineTo(px(b.x), py(b.v)); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // data dots on annual points
+  for (const p of pts) if (p !== pts[pts.length - 1]) {
+    ctx.fillStyle = '#1a140a'; ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(px(p.x), py(p.v), 4.5, 0, 6.283); ctx.fill(); ctx.stroke();
+  }
+  // head
+  const hx = px(h), hy = py(hv);
+  if (t < 77.4) {
+    const pu = (t * .9) % 1;
+    ctx.strokeStyle = `rgba(244,197,83,${(1 - pu) * .8})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, 10 + pu * 34, 0, 6.283); ctx.stroke();
+    ctx.shadowColor = GOLD; ctx.shadowBlur = 24; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
+    // price tag next to the head
+    ctx.font = F(800, 24); const s = inr(hv), tw = ctx.measureText(s).width;
+    const bx = Math.min(hx + 22, X1 + 30 - tw - 28), by = hy - 58;
+    rr(bx, by, tw + 28, 40, 20); ctx.fillStyle = 'rgba(12,10,6,.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(244,197,83,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+    text(s, bx + 14, by + 29, F(800, 24), INK);
+  }
+  ctx.restore();
+
+  // annotations
+  for (const a of ANN) drawAnn(a, t);
+  if (t > 77.4) drawOutroMarkers(t);
+  drawHUD(t, h, hv);
+}
+
+function drawAnn(A, t) {
+  if (t < A.t0 - .05 || t > A.t1 + .5) return;
+  const ain = eOut(inv(A.t0, A.t0 + .45, t)), aout = 1 - inv(A.t1, A.t1 + .4, t), al = ain * aout;
+  if (al <= 0) return;
+  const x = px(A.x), y = py(valueAt(A.x));
+  // drop line + ring at the point
+  ctx.save(); ctx.globalAlpha = al;
+  ctx.setLineDash([4, 8]); ctx.strokeStyle = A.c; ctx.globalAlpha = al * .5; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x, y + 14); ctx.lineTo(x, Y1); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = al;
+  const pr = eBack(inv(A.t0, A.t0 + .5, t));
+  ctx.strokeStyle = A.c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 16 * pr, 0, 6.283); ctx.stroke();
+  const pu = ((t - A.t0) * 1.1) % 1;
+  ctx.globalAlpha = al * (1 - pu) * .7; ctx.beginPath(); ctx.arc(x, y, 16 + pu * 50, 0, 6.283); ctx.stroke();
+  ctx.restore();
+  // card in fixed story slot (top-left of the plot: the empty side of a rising chart)
+  const sc = A.big ? 1.12 : 1;
+  ctx.font = F(900, 42 * sc); const bw = ctx.measureText(A.badge).width;
+  ctx.font = F(750, 30 * sc); const hw = ctx.measureText(A.head).width;
+  ctx.font = F(450, 21 * sc); const sw = ctx.measureText(A.sub).width;
+  const pad = 26, cw = Math.max(bw, hw, sw) + pad * 2, ch = (42 + 30 + 21 + 58) * sc + 8;
+  const cx = X0 + 30, cy = Y0 + 6;
+  const s = lerp(.9, 1, eBack(inv(A.t0, A.t0 + .5, t)));
+  // leader line from card to point
+  const lx = clamp(x, cx, cx + cw), ly = clamp(y, cy, cy + ch);
+  const lu = eOut(inv(A.t0 + .1, A.t0 + .6, t));
+  ctx.save(); ctx.globalAlpha = al * .8; ctx.strokeStyle = A.c; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lerp(lx, x, lu), lerp(ly, y, lu)); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = al; ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+  rr(0, 0, cw, ch, 18); ctx.fillStyle = 'rgba(14,11,7,.92)'; ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = A.c === RED ? 'rgba(255,90,78,.7)' : 'rgba(244,197,83,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = A.c; ctx.fillRect(0, 22, 5, ch - 44);
+  let yy = pad + 40 * sc;
+  if (A.c === RED) text(A.badge, pad, yy, F(900, 42 * sc), RED, 'left', 1, -1);
+  else { ctx.save(); ctx.font = F(900, 42 * sc); ctx.letterSpacing = '-1px'; ctx.fillStyle = goldGrad(0, yy - 40 * sc, 0, yy); ctx.fillText(A.badge, pad, yy); ctx.restore(); }
+  yy += 42 * sc; text(A.head, pad, yy, F(750, 30 * sc), INK);
+  yy += 32 * sc; text(A.sub, pad, yy, F(450, 21 * sc), MUTED);
+  ctx.restore();
+}
+
+const OUTRO_MARKS = [[2011.5, '+42.7%', GOLD, -1], [2015.5, '−15%', RED, 1], [2020.5, '+38.1%', GOLD, -1],
+  [2025.5, '+33.3%', GOLD, 1], [2026.08, 'PEAK', GOLD, -1], [2026.89, '−29%', RED, 1]];
+function drawOutroMarkers(t) {
+  OUTRO_MARKS.forEach(([x, s, c, dir], i) => {
+    const t0 = 78.6 + i * .18, u = eBack(inv(t0, t0 + .4, t)), al = inv(t0, t0 + .25, t);
+    if (al <= 0) return;
+    const X = px(x), Y = py(valueAt(x)) + dir * 46;
+    ctx.save(); ctx.globalAlpha = al; ctx.translate(X, Y); ctx.scale(u, u);
+    ctx.font = F(800, 20); const w = ctx.measureText(s).width + 22;
+    const ox = x > 2026 ? (x > 2026.5 ? 6 : -w - 6) : -w / 2;
+    rr(ox, -16, w, 32, 16); ctx.fillStyle = c; ctx.fill();
+    text(s, ox + w / 2, 7, F(800, 20), '#140f06', 'center');
+    ctx.restore();
+  });
+}
+
+function drawHUD(t, h, hv) {
+  // chapter label
+  let cur = null; for (const c of CARDS) if (t >= c.t) cur = c;
+  if (cur && t < 77.4) {
+    const a = 1 - inv(77.0, 77.4, t);
+    text('CHAPTER ' + cur.n, X0, 96, F(800, 19), GOLD, 'left', a, 5);
+    text(cur.title, X0, 142, F(800, 40), INK, 'left', a, -.5);
+    text(cur.years, X0, 176, F(500, 21), MUTED, 'left', a);
+  }
+  // live counter
+  const a = 1 - inv(79.8, 80.4, t);
+  if (a > 0) {
+    text(labelAt(h), X1 + 30, 92, F(700, 22), MUTED, 'right', a, 4);
+    ctx.save(); ctx.globalAlpha = a; bigGoldText(inr(hv), X1 + 30, 170, 76, 900, t, 'right'); ctx.restore();
+    const m = hv / 4400;
+    text(`${m.toFixed(1)}× since 2000 · per 10 g, 24K`, X1 + 30, 206, F(500, 20), MUTED, 'right', a);
+  }
+}
+
+// ───────────────────────── screens ─────────────────────────
+function drawHook(t) {
+  background(t, .7); dust(t, .8);
+  // part 1: 2000 price
+  const out1 = inv(2.85, 3.25, t);
+  if (out1 < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - out1; if (out1 > 0) ctx.filter = `blur(${(out1 * 14).toFixed(1)}px)`; ctx.translate(0, -out1 * 60);
+    withFx(blurIn(t, .2), () => text('IN THE YEAR 2000', W / 2, 360, F(700, 28), MUTED, 'center', 1, 10));
+    const f = blurIn(t, .4, .5, 30);
+    withFx(f, () => bigGoldText('₹4,400', W / 2, 600, 230, 900, t, 'center', .4));
+    withFx(blurIn(t, 1.0), () => text('bought you 10 grams of gold.', W / 2, 700, F(400, 44), INK, 'center'));
+    ctx.restore();
+  }
+  // part 2: 2026 counter
+  if (t > 3.05 && t < 5.25) {
+    const fo = 1 - inv(4.95, 5.25, t);
+    ctx.save(); ctx.globalAlpha = fo;
+    withFx(blurIn(t, 3.05), () => text('IN JANUARY 2026, THE SAME 10 GRAMS COST', W / 2, 360, F(700, 28), MUTED, 'center', 1, 8));
+    const u = inv(3.2, 4.6, t), v = lerp(4400, 175340, Math.pow(u, 2.2));
+    const pop = 1 + .08 * Math.exp(-(t - 4.6) * 7) * (t > 4.6 ? 1 : 0);
+    ctx.translate(W / 2, 600); ctx.scale(pop, pop); ctx.translate(-W / 2, -600);
+    withFx(blurIn(t, 3.15, .3), () => bigGoldText(inr(v), W / 2, 640, 230, 900, t, 'center', 4.6));
+    ctx.restore();
+  }
+  // part 3: the twist
+  if (t > 5.1) {
+    withFx(blurIn(t, 5.12, .4), () => {
+      const w1 = measure('Nearly ', 70, 300, 0), w2 = measure('40×', 150, 900), w3 = measure(' in 26 years.', 70, 300, 0);
+      let x = W / 2 - (w1 + w2 + w3) / 2;
+      text('Nearly ', x, 470, F(300, 70), INK); x += w1;
+      bigGoldText('40×', x, 482, 150, 900, t, 'left', 5.4); x += w2;
+      text(' in 26 years.', x, 470, F(300, 70), INK);
+    });
+    withFx(blurIn(t, 6.05, .45), () => text('But it was never a straight line.', W / 2, 640, F(700, 64), INK, 'center', 1, -1));
+  }
+}
+function drawTitle(t) {
+  background(t, 1); dust(t, 1);
+  const lt = t - 7.5, push = 1 + lt * .012;
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(push, push); ctx.translate(-W / 2, -H / 2);
+  withFx(blurIn(t, 7.75, .5, 40), () => ingot(W / 2, 330, 1.05, t));
+  withFx(blurIn(t, 8.0, .45, 30), () => bigGoldText('26 YEARS OF GOLD', W / 2, 590, 150, 900, t, 'center', 8.4));
+  const ul = eIO(inv(8.4, 9.1, t));
+  ctx.fillStyle = goldGrad(W / 2 - 300, 0, W / 2 + 300, 0); ctx.fillRect(W / 2 - 300 * ul, 628, 600 * ul, 4);
+  withFx(blurIn(t, 8.6), () => text('The price of 10 grams in India · 2000 → 2026', W / 2, 700, F(400, 38), INK, 'center'));
+  withFx(blurIn(t, 9.0), () => text('7 CHAPTERS · 2 CRASHES · 1 METAL', W / 2, 770, F(700, 22), GOLD, 'center', 1, 8));
+  ctx.restore();
+}
+function drawCard(c, t) {
+  background(t, .55);
+  const lt = t - c.t;
+  // giant outlined chapter number
+  ctx.save(); ctx.font = F(900, 560); ctx.textAlign = 'right'; ctx.letterSpacing = '-20px';
+  ctx.strokeStyle = 'rgba(244,197,83,.12)'; ctx.lineWidth = 2; ctx.strokeText(c.n, W - 60 + lt * 14, 800); ctx.restore();
+  dust(t, .7);
+  const red = c.n === '04' || c.n === '07';
+  const push = 1 + lt * .01;
+  ctx.save(); ctx.translate(200, H / 2); ctx.scale(push, push); ctx.translate(-200, -H / 2);
+  withFx(blurIn(t, c.t + .3), () => text('CHAPTER ' + c.n, 200, 380, F(800, 26), red ? RED : GOLD, 'left', 1, 10));
+  // title: per-word blur-in
+  ctx.font = F(900, 128); ctx.letterSpacing = '-3px';
+  let x = 200; const words = c.title.split(' ');
+  words.forEach((w, i) => {
+    const fx = blurIn(t, c.t + .42 + i * .09, .4, 40);
+    withFx(fx, () => { ctx.font = F(900, 128); ctx.letterSpacing = '-3px'; ctx.fillStyle = INK; ctx.fillText(w, x, 530); });
+    ctx.font = F(900, 128); ctx.letterSpacing = '-3px'; x += ctx.measureText(w + ' ').width;
+  });
+  const ul = eIO(inv(c.t + .7, c.t + 1.3, t));
+  ctx.fillStyle = red ? RED : goldGrad(200, 0, 900, 0); ctx.fillRect(200, 572, 520 * ul, 6);
+  withFx(blurIn(t, c.t + .8), () => text(c.years, 200, 650, F(800, 46), red ? RED : GOLD, 'left', 1, 2));
+  withFx(blurIn(t, c.t + .95), () => text(c.sub, 200, 720, F(400, 36), MUTED, 'left'));
+  ctx.restore();
+}
+
+function drawOutro(t) {
+  // dim chart, then the verdict
+  const d = eIO(inv(80.2, 80.9, t));
+  ctx.fillStyle = `rgba(6,5,3,${.86 * d})`; ctx.fillRect(0, 0, W, H);
+  if (d <= 0) return;
+  dust(t, d * .8);
+  const out = inv(84.4, 84.9, t);
+  if (out < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(0, -out * 50);
+    withFx(blurIn(t, 80.6), () => text('₹4,400  →  ₹1.26 LAKH', W / 2, 250, F(700, 34), MUTED, 'center', 1, 4));
+    withFx(blurIn(t, 80.85, .5, 40), () => bigGoldText('28×', W / 2, 470, 230, 900, t, 'center', 81.2));
+    withFx(blurIn(t, 81.2), () => text('in 26 years — even after the 2026 crash.', W / 2, 545, F(400, 38), INK, 'center'));
+    const tiles = [['BIGGEST JUMP', '2011', '+42.7%', GOLD], ['LONGEST SLUMP', '2013–15', '−15%', RED], ['STEEPEST FALL', '2026', '−29%', RED]];
+    tiles.forEach(([k, y, v, c], i) => {
+      const fx = blurIn(t, 81.8 + i * .16, .4, 30), w = 440, x = W / 2 - 690 + i * 470, top = 640;
+      withFx(fx, () => {
+        rr(x, top, w, 200, 20); ctx.fillStyle = 'rgba(20,16,9,.95)'; ctx.fill();
+        ctx.strokeStyle = c === RED ? 'rgba(255,90,78,.55)' : 'rgba(244,197,83,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+        text(k, x + 32, top + 50, F(800, 19), MUTED, 'left', 1, 5);
+        text(v, x + 32, top + 128, F(900, 66), c, 'left', 1, -2);
+        text(y, x + 32, top + 172, F(500, 24), INK, 'left');
+      });
+    });
+    ctx.restore();
+  }
+  if (t > 84.7) {
+    const fin = 1 - inv(89.0, 89.9, t);
+    ctx.save(); ctx.globalAlpha = fin;
+    withFx(blurIn(t, 84.8, .5), () => text('Gold never moves in a straight line.', W / 2, 470, F(300, 72), INK, 'center', 1, -1));
+    withFx(blurIn(t, 85.6, .5), () => bigGoldText('But over decades, it has kept its shine.', W / 2, 590, 72, 900, t, 'center', 86));
+    withFx(blurIn(t, 86.6, .5), () => {
+      text('Data: annual average 24K price per 10 g in India, 2000–2025 (BankBazaar / IBJA compilations).', W / 2, 960, F(400, 19), DIM, 'center');
+      text('2025–26 points are IBJA / market levels on key dates. Indicative, not investment advice.', W / 2, 990, F(400, 19), DIM, 'center');
+    });
+    ctx.restore();
+  }
+}
+
+// gold wipe transition: screen visible on [l, r]
+function clipLayer(l, r, fn) { if (r - l <= 0) return; ctx.save(); ctx.beginPath(); ctx.rect(l, 0, r - l, H); ctx.clip(); fn(); ctx.restore(); }
+function wipeEdge(xe) {
+  if (xe <= -60 || xe >= W + 60) return;
+  ctx.save();
+  const g = ctx.createLinearGradient(xe - 90, 0, xe + 30, 0);
+  g.addColorStop(0, 'rgba(244,197,83,0)'); g.addColorStop(.75, 'rgba(244,197,83,.55)'); g.addColorStop(1, 'rgba(255,240,200,1)');
+  ctx.fillStyle = g; ctx.fillRect(xe - 90, 0, 120, H);
+  ctx.fillStyle = goldGrad(xe, 0, xe + 18, 0); ctx.fillRect(xe, 0, 18, H);
+  ctx.restore();
+}
+
+// ───────────────────────── frame ─────────────────────────
+function drawFrame(t) {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  // camera shake
+  let sx = 0, sy = 0, flash = 0, redf = 0;
+  IMPACTS.forEach((im, i) => { if (t >= im.t) { const k = Math.exp(-(t - im.t) * 6); sx += im.a * k * Math.sin((t - im.t) * 55 + i); sy += im.a * k * Math.cos((t - im.t) * 47 + i * 2); flash += im.f * Math.exp(-(t - im.t) * 7); redf += (im.red || 0) * Math.exp(-(t - im.t) * 3); } });
+  ctx.translate(sx, sy);
+
+  // base: chart (after the title) or hook
+  const wipe = (t0) => eIO(inv(t0, t0 + WIPE, t)) * (W + 120) - 60;
+  if (t < 7.5 + WIPE) {
+    const e = t < 7.5 ? -60 : wipe(7.5);
+    clipLayer(Math.max(0, e), W, () => drawHook(t));
+    if (t >= 7.5) { clipLayer(0, e, () => drawTitle(t)); wipeEdge(e); }
+  } else {
+    // chart is the base layer once the title has gone
+    if (t >= 11.0) drawChart(t);
+    if (t >= 77.4) drawOutro(t);
+    // title still on screen until card 1 wipes in
+    if (t < 11.0) drawTitle(t);
+    for (const c of CARDS) {
+      const tin = c.t, tout = c.t + CARD_LEN;
+      if (t < tin || t > tout + WIPE) continue;
+      const ein = wipe(tin), eout = t < tout ? -60 : wipe(tout);
+      clipLayer(Math.max(0, eout), Math.min(W, ein), () => drawCard(c, t));
+      // during card 1 wipe-in, the title sits to the right of the edge
+      if (c.n === '01' && t < tin + WIPE) clipLayer(ein, W, () => drawTitle(t));
+      if (t < tin + WIPE) wipeEdge(ein); else if (t >= tout) wipeEdge(eout);
+    }
+  }
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if (flash > .005) { ctx.fillStyle = `rgba(255,236,180,${clamp(flash)})`; ctx.fillRect(0, 0, W, H); }
+  if (redf > .005) {
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .7);
+    v.addColorStop(0, 'rgba(255,40,30,0)'); v.addColorStop(1, `rgba(255,40,30,${clamp(redf)})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  finish(t);
+  const fadeIn = 1 - inv(0, .35, t); if (fadeIn > 0) { ctx.fillStyle = `rgba(0,0,0,${fadeIn})`; ctx.fillRect(0, 0, W, H); }
+  const fadeOut = inv(89.3, 90, t); if (fadeOut > 0) { ctx.fillStyle = `rgba(0,0,0,${fadeOut})`; ctx.fillRect(0, 0, W, H); }
+}
+window.drawFrame = drawFrame; window.DUR = DUR;
+
+// ───────────────────────── live player (skipped when rendering) ─────────────────────────
+window.ready = (async () => {
+  try { await Promise.all([900, 800, 750, 700, 500, 450, 400, 300].map(w => document.fonts.load(F(w, 40)))); } catch (e) {}
+  await document.fonts.ready;
+})();
+if (location.search.includes('render')) { document.body.classList.add('render'); }
+else window.ready.then(() => {
+  const aud = document.getElementById('aud'), btn = document.getElementById('play'), snd = document.getElementById('snd');
+  const bar = document.getElementById('bar'), fill = document.getElementById('fill'), tm = document.getElementById('time');
+  let playing = false, t = 0, last = 0, hasAudio = false, muted = false;
+  aud.addEventListener('canplay', () => { hasAudio = true; });
+  aud.addEventListener('error', () => { hasAudio = false; snd.style.display = 'none'; });
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function setPlaying(p) {
+    playing = p; btn.textContent = p ? '❚❚ Pause' : (t >= DUR - .05 ? '↺ Replay' : '▶ Play');
+    if (p && t >= DUR - .05) t = 0;
+    if (hasAudio && !muted) { if (p) { aud.currentTime = t; aud.play().catch(() => {}); } else aud.pause(); }
+    last = performance.now();
+  }
+  btn.onclick = () => setPlaying(!playing);
+  cv.onclick = () => setPlaying(!playing);
+  snd.onclick = () => { muted = !muted; snd.textContent = muted ? 'Sound off' : 'Sound on'; if (muted) aud.pause(); else if (playing && hasAudio) { aud.currentTime = t; aud.play().catch(() => {}); } };
+  bar.onclick = e => { const r = bar.getBoundingClientRect(); t = clamp((e.clientX - r.left) / r.width) * DUR; if (hasAudio) aud.currentTime = t; };
+  function loop(now) {
+    if (playing) {
+      if (hasAudio && !muted && !aud.paused) t = aud.currentTime; else t += (now - last) / 1000;
+      if (t >= DUR) { t = DUR; setPlaying(false); }
+    }
+    last = now;
+    drawFrame(t); fill.style.width = (t / DUR * 100) + '%'; tm.textContent = `${fmt(t)} / ${fmt(DUR)}`;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
