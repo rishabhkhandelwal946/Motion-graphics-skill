@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold mein loss? 26 saal ka sona (Reel)</title>
+<meta name="claude:search" content="A 75-second vertical Reel in Hinglish about the price of 10 grams of gold in India from 2000 to 2026, in a pop-up paper diorama style: layered paper sun, clouds, skyline and waves, torn yellow and coral paper headline strips, a line chart that zooms into slow motion and then 5x speed on the steepest jumps and crashes, word-box captions and a deep narrator voice. Message: buy gold and hold it.">
+<style>
+  @font-face { font-family: Poppins; src: url(fonts/Poppins-Black.ttf) format("truetype"); font-weight: 900; }
+  @font-face { font-family: Poppins; src: url(fonts/Poppins-ExtraBold.ttf) format("truetype"); font-weight: 800; }
+  @font-face { font-family: Poppins; src: url(fonts/Poppins-Bold.ttf) format("truetype"); font-weight: 700; }
+  @font-face { font-family: Poppins; src: url(fonts/Poppins-SemiBold.ttf) format("truetype"); font-weight: 600; }
+  html, body { margin: 0; height: 100%; background: #0f1d27; overflow: hidden; }
+  #stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, 177.78vw); width: min(56.25vh, 100vw); display: block; }
+  #ui { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px; display: flex; gap: 12px; align-items: center;
+        background: linear-gradient(transparent, rgba(10,20,30,.85)); opacity: 0; transition: opacity .25s; }
+  body:hover #ui, #ui.show { opacity: 1; }
+  #ui button { all: unset; cursor: pointer; color: #16140F; background: #F6D531; font: 800 15px Poppins, system-ui, sans-serif; padding: 10px 16px; min-height: 24px; }
+  #ui button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #bar { flex: 1; height: 8px; background: rgba(255,255,255,.2); cursor: pointer; position: relative; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #F6D531; }
+  #time { color: #fff; font: 600 13px Poppins, system-ui, sans-serif; min-width: 86px; text-align: right; }
+  body.render #ui { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas></div>
+<div id="ui" class="show">
+  <button id="play" aria-label="Play or pause">▶ Play</button>
+  <div id="bar" role="slider" aria-label="Seek"><div id="fill"></div></div>
+  <span id="time">0:00</span>
+  <button id="snd" aria-label="Toggle sound">Sound on</button>
+</div>
+<audio id="aud" src="audio.mp3" preload="auto"></audio>
+<script src="timeline_v3.js"></script>
+<script>
+'use strict';
+{
+const W = 1080, H = 1920;
+const TLd = window.TL, BEATS = TLd.beats, DUR = TLd.total, ANN = TLd.ann;
+const B = id => BEATS.find(b => b.id === id);
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let SCALE = 1;
+window.setScale = s => { SCALE = s; cv.width = Math.round(W * s); cv.height = Math.round(H * s); };
+const F = (w, s) => `${w} ${s}px Poppins, "Arial Black", sans-serif`;
+
+// palette (inspired by layered paper dioramas: teal sky, orange sun, cream clouds, terracotta city, navy sea)
+const SKY = '#2F7393', SKY2 = '#245C78', STORM = '#24323F', STORM2 = '#1A242E';
+const SUN = ['#F9C846', '#F6A93B', '#F08A34', '#E8692C'];
+const CLOUD = '#F5EBD5', CLOUD2 = '#E4D2AE';
+const TERRA = '#E27A55', TERRA2 = '#C95C3E', TERRA3 = '#F0A27E', CREAM = '#F6ECD7', CREAM2 = '#E9D9B8';
+const NAVY = '#233E86', NAVY2 = '#182C63', WAVES = ['#3A78A6', '#2B5E8C', '#1F4670', '#173658'];
+const YEL = '#F6D531', CORAL = '#EC6A50', INK = '#15130F', INK2 = '#5B5346', RED = '#D8392B', GREEN = '#2F8A57', LEAF = '#2E6B45';
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const inv = (a, b, x) => clamp((x - a) / (b - a));
+const eIO = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const eOut = u => 1 - Math.pow(1 - u, 3);
+const eBack = u => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const inr = v => '₹' + Math.round(v).toLocaleString('en-IN');
+const mixHex = (a, b, u) => { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const A = p(a), Bc = p(b); return `rgb(${A.map((x, i) => Math.round(lerp(x, Bc[i], u))).join(',')})`; };
+
+// ════════ data: ₹ per 10 g, 24K, India ════════
+const ANNUAL = [[2000,4400],[2001,4300],[2002,4990],[2003,5600],[2004,5850],[2005,7000],[2006,8400],[2007,10800],
+  [2008,12500],[2009,14500],[2010,18500],[2011,26400],[2012,31050],[2013,29600],[2014,28006],[2015,26343],
+  [2016,28623],[2017,29667],[2018,31438],[2019,35220],[2020,48651],[2021,48720],[2022,52670],[2023,65330],
+  [2024,77913],[2025,103870]];
+const PTS = ANNUAL.map(([y, v]) => ({ x: y + .5, v, label: String(y) }));
+PTS.push({ x: 2025.97, v: 133195, label: 'DEC 2025' }, { x: 2026.08, v: 175340, label: 'JAN 2026' },
+  { x: 2026.54, v: 141000, label: 'JUL 2026' }, { x: 2026.89, v: 123893, label: 'NOV 2026' }, { x: 2026.97, v: 126000, label: 'DEC 2026' });
+function valueAt(x) {
+  if (x <= PTS[0].x) return PTS[0].v;
+  for (let i = 1; i < PTS.length; i++) if (x <= PTS[i].x) { const a = PTS[i - 1], b = PTS[i]; return lerp(a.v, b.v, (x - a.x) / (b.x - a.x)); }
+  return PTS[PTS.length - 1].v;
+}
+function labelAt(x) { let best = PTS[0], d = 1e9; for (const p of PTS) { const e = Math.abs(p.x - x); if (e < d) { d = e; best = p; } } return best.label; }
+function maxUpTo(x) { let m = valueAt(x); for (const p of PTS) if (p.x <= x && p.v > m) m = p.v; return m; }
+
+// ════════ timeline → motion (zoom in → 10% slow-mo → 5x while zooming out) ════════
+const MOTION = []; { let hx = 2000.5; for (const b of BEATS) if (b.type === 'move' || b.type === 'steep' || b.type === 'zoomout') { MOTION.push({ ...b, x0: hx, x1: b.to }); hx = b.to; } }
+for (const m of MOTION) if (m.type === 'steep') {
+  const p = m.phase; m.ts = m.t0 + p.zoom; m.tf = m.ts + p.slow; m.te = m.tf + p.fast;
+  const vs = .1 / p.slow, r = .3;
+  m.pf = tau => tau < r ? vs * tau + (4 * vs / (2 * r)) * tau * tau : vs * r + 2 * vs * r + 5 * vs * (tau - r);
+  m.pEnd = m.pf(p.fast);
+}
+function motionX(m, t) {
+  const dx = m.x1 - m.x0;
+  if (m.type !== 'steep') return m.x0 + dx * eIO(inv(m.t0 + .05, m.t1 - .25, t));
+  if (t < m.ts) return m.x0;
+  if (t < m.tf) { const u = (t - m.ts) / m.phase.slow, a = .15, f = (u < a ? u * u / (2 * a) : u - a / 2) / (1 - a / 2); return m.x0 + dx * .1 * f; }
+  if (t < m.te) return m.x0 + dx * (.1 + .9 * m.pf(t - m.tf) / m.pEnd);
+  return m.x1;
+}
+function headAt(t) { let x = 2000.5; for (const m of MOTION) { if (t < m.t0) return x; if (t <= m.t1) return motionX(m, t); x = m.x1; } return x; }
+function steepAt(t) { for (const m of MOTION) if (m.type === 'steep' && t >= m.t0 && t <= m.t1 + .5) return m; return null; }
+
+// key times
+const T_CHART = B('start').t0, T_VERD = B('verdict').t0, T_FINAL = B('final').t0, T_F2 = B('final2').t0, T_END = B('end').t0;
+const OUT0 = B('zoomout').t0, LATE0 = B('s2025').t0;
+
+// ════════ chart geometry & camera ════════
+const CX0 = 64, CX1 = 1016, CY0 = 600, CY1 = 1250;     // paper chart card
+const X0 = 176, X1 = 968, Y0 = 680, Y1 = 1170;          // plot
+function wideCam(t) {
+  let ymax = 0, xmax = 0; const n = 10;
+  for (let i = 0; i < n; i++) { const h = headAt(t - i * .06); ymax += Math.max(9000, maxUpTo(h) * 1.25); xmax += Math.max(2006.4, h + 1.4); }
+  ymax /= n; xmax /= n;
+  const o = eIO(inv(OUT0, OUT0 + 1.4, t)), z = eIO(inv(LATE0, LATE0 + 1, t)) * (1 - o);
+  return { xmin: lerp(2000, 2016, z), xmax: lerp(xmax, 2027.4, o), ymin: 0, ymax: lerp(ymax, 175340 * 1.2, o) };
+}
+function cam(t) {
+  const w = wideCam(t), m = steepAt(t);
+  if (!m) return w;
+  const z = eIO(inv(m.t0, m.ts, t)) * (1 - eIO(inv(m.tf, m.te, t)));
+  if (z <= 0) return w;
+  const dx = m.x1 - m.x0, v0 = valueAt(m.x0), v1 = valueAt(m.x1), dv = v1 - v0;
+  const xw = Math.max(Math.abs(dx) * .7, .3), xc = m.x0 + .16 * dx, yh = Math.max(Math.abs(dv) * .6, 2500), yc = v0 + .1 * dv;
+  return { xmin: lerp(w.xmin, xc - xw / 2, z), xmax: lerp(w.xmax, xc + xw / 2, z), ymin: lerp(w.ymin, yc - yh / 2, z), ymax: lerp(w.ymax, yc + yh / 2, z) };
+}
+let C;
+const px = x => X0 + (x - C.xmin) / (C.xmax - C.xmin) * (X1 - X0);
+const py = v => Y1 - (v - C.ymin) / (C.ymax - C.ymin) * (Y1 - Y0);
+
+// ════════ paper ════════
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const GRAIN = (() => { const c = makeCanvas(256, 256), g = c.getContext('2d'), im = g.createImageData(256, 256), r = rng(5);
+  for (let i = 0; i < im.data.length; i += 4) { const v = 128 + (r() - .5) * 130; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 30; }
+  g.putImageData(im, 0, 0); return c; })();
+const FIBERS = (() => { const c = makeCanvas(W, H), g = c.getContext('2d'), r = rng(17); g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, rad = 150 + r() * 400, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, r() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); }
+  for (let i = 0; i < 2600; i++) { const x = r() * W, y = r() * H, l = 6 + r() * 22, a = r() * 6.28;
+    g.strokeStyle = r() < .5 ? `rgba(0,0,0,${.04 + r() * .06})` : `rgba(255,255,255,${.06 + r() * .09})`; g.lineWidth = .6 + r();
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .6) * l * .5, y + Math.sin(a + .6) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  return c; })();
+let GP = null;
+const SH = (blur = 18, oy = 9, a = .35) => { ctx.shadowColor = `rgba(10,20,30,${a})`; ctx.shadowBlur = blur * SCALE; ctx.shadowOffsetY = oy * SCALE; ctx.shadowOffsetX = 0; };
+const NOSH = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; };
+function fillPaper(path, color, sh = [18, 9, .35], grain = .6) {
+  ctx.save(); SH(...sh); ctx.fillStyle = color; ctx.fill(path); NOSH();
+  ctx.clip(path); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha *= grain; ctx.fillStyle = GP; ctx.fillRect(-3000, -3000, 8000, 8000);
+  ctx.restore();
+}
+function tornLine(p, x0, y0, x1, y1, r, amp = 5, step = 13) {
+  const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(len / step)), nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+  for (let i = 1; i <= n; i++) { const u = i / n, o = i === n ? 0 : (r() - .5) * 2 * amp; p.lineTo(lerp(x0, x1, u) + nx * o, lerp(y0, y1, u) + ny * o); }
+}
+function tornRect(x, y, w, h, seed, amp = 5) {
+  const r = rng(seed), p = new Path2D(); p.moveTo(x, y);
+  tornLine(p, x, y, x + w, y, r, amp); tornLine(p, x + w, y, x + w, y + h, r, amp * .6); tornLine(p, x + w, y + h, x, y + h, r, amp); tornLine(p, x, y + h, x, y, r, amp * .6);
+  p.closePath(); return p;
+}
+const circ = (x, y, r) => { const p = new Path2D(); p.arc(x, y, r, 0, 6.2832); return p; };
+// pop-up: layer folds up from its base line like a pop-up book page
+function popUp(t, t0, baseY, fn, d = .55) {
+  const u = t0 === null ? 1 : eBack(clamp((t - t0) / d));
+  if (u <= 0.001) return;
+  ctx.save(); ctx.translate(0, baseY); ctx.scale(1, u); ctx.translate(0, -baseY); fn(); ctx.restore();
+}
+
+// ════════ diorama pieces ════════
+function sky(t, mood) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, mixHex(SKY2, STORM2, mood)); g.addColorStop(.55, mixHex(SKY, STORM, mood)); g.addColorStop(1, mixHex('#5E9AB5', '#3B4A57', mood));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function sun(cx, cy, R, t, glow = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * .08);
+  const n = 22, p = new Path2D();
+  for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + .5) / n * 6.2832, a2 = (i + 1) / n * 6.2832, ro = R * (i % 2 ? 1.42 : 1.6);
+    if (i === 0) p.moveTo(Math.cos(a0) * R * 1.05, Math.sin(a0) * R * 1.05);
+    p.lineTo(Math.cos(a1) * ro, Math.sin(a1) * ro); p.lineTo(Math.cos(a2) * R * 1.05, Math.sin(a2) * R * 1.05); }
+  p.closePath(); fillPaper(p, SUN[1], [20, 8, .3]);
+  ctx.restore();
+  SUN.forEach((c, i) => fillPaper(circ(cx, cy, R * (1 - i * .18)), c, [14, 6, .28]));
+  fillPaper(circ(cx + R * .18, cy - R * .2, R * .16), '#FBD66A', [6, 3, .2]);
+}
+function cloudPath(x, y, s, seed) {
+  const r = rng(seed), p = new Path2D(), bumps = [[-1, 0, .55], [-.45, -.35, .62], [.15, -.5, .7], [.7, -.22, .58], [1.1, .05, .45]];
+  for (const [bx, by, br] of bumps) { const rr = br * s * (0.9 + r() * .2); p.moveTo(x + bx * s + rr, y + by * s); p.arc(x + bx * s, y + by * s, rr, 0, 6.2832); }
+  p.rect(x - 1.5 * s, y - .05 * s, 3.05 * s, .5 * s); return p;
+}
+function cloud(x, y, s, seed) {
+  fillPaper(cloudPath(x + s * .12, y + s * .12, s * .95, seed + 1), CLOUD2, [10, 5, .22]);
+  fillPaper(cloudPath(x, y, s * .8, seed), CLOUD, [14, 6, .28]);
+  ctx.save(); ctx.strokeStyle = 'rgba(200,175,130,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x - .2 * s, y - .1 * s, .3 * s, 3.3, 5.6); ctx.stroke(); ctx.restore();
+}
+function bird(x, y, s, t, ph) {
+  const f = Math.sin(t * 7 + ph) * .5;
+  const p = new Path2D(); p.moveTo(x - s, y - s * (.3 + f)); p.quadraticCurveTo(x - s * .4, y - s * .1, x, y + s * .12);
+  p.quadraticCurveTo(x + s * .4, y - s * .1, x + s, y - s * (.3 + f)); p.quadraticCurveTo(x + s * .4, y + s * .12, x, y + s * .35); p.quadraticCurveTo(x - s * .4, y + s * .12, x - s, y - s * (.3 + f));
+  fillPaper(p, '#FBF7EE', [6, 4, .25], .3);
+}
+const CITY = (() => { const r = rng(42), out = []; let x = -40;
+  while (x < W + 40) { const w = 80 + r() * 110, h = 140 + r() * 220, k = r(); out.push({ x, w, h, col: k < .45 ? TERRA : k < .75 ? TERRA3 : CREAM, dome: r() < .5, flag: r() < .4, win: 1 + Math.floor(r() * 3) }); x += w - 8; }
+  return out; })();
+function city(baseY, t, mood) {
+  // back row of trees
+  const tr = new Path2D(); tr.moveTo(0, baseY);
+  for (let x = 0; x <= W; x += 46) { tr.lineTo(x, baseY - 170 - 30 * Math.sin(x * .05)); tr.arc(x + 23, baseY - 175 - 30 * Math.sin(x * .05), 26, 3.14, 0); }
+  tr.lineTo(W, baseY); tr.closePath(); fillPaper(tr, mixHex(LEAF, '#24384A', mood * .6), [10, 4, .25]);
+  CITY.forEach((b, i) => {
+    const y = baseY - b.h, p = new Path2D(); p.rect(b.x, y, b.w, b.h + 2);
+    // crenellations
+    const r = rng(i + 9);
+    fillPaper(p, mixHex(b.col, '#6B6E78', mood * .45), [12, 6, .3]);
+    if (!b.dome) { const cr = new Path2D(); for (let cx = b.x + 6; cx < b.x + b.w - 14; cx += 22) cr.rect(cx, y - 14, 12, 16); fillPaper(cr, mixHex(b.col, '#6B6E78', mood * .45), [4, 2, .2]); }
+    ctx.save(); ctx.fillStyle = 'rgba(40,25,20,.55)';
+    for (let k = 0; k < b.win; k++) { const wx = b.x + b.w * (k + .5) / b.win - 10, wy = y + 40 + r() * 30; ctx.beginPath(); ctx.moveTo(wx, wy + 44); ctx.lineTo(wx, wy + 12); ctx.arc(wx + 10, wy + 12, 10, 3.14, 0); ctx.lineTo(wx + 20, wy + 44); ctx.fill(); }
+    ctx.restore();
+    if (b.dome) { const dr = b.w * .36, d = new Path2D(); d.moveTo(b.x + b.w / 2 - dr, y); d.arc(b.x + b.w / 2, y, dr, 3.1416, 0); d.closePath();
+      const base = new Path2D(); base.rect(b.x + b.w / 2 - dr * 1.1, y - 6, dr * 2.2, 10);
+      fillPaper(d, mixHex(NAVY, '#3A4152', mood * .4), [8, 4, .3]); fillPaper(base, CREAM2, [4, 2, .2]);
+      const fin = new Path2D(); fin.rect(b.x + b.w / 2 - 2, y - dr - 26, 4, 28); fin.moveTo(b.x + b.w / 2 + 7, y - dr - 6); fin.arc(b.x + b.w / 2, y - dr - 6, 7, 0, 6.28); fillPaper(fin, SUN[0], [3, 1, .2]); }
+    if (b.flag) { const fx = b.x + b.w * .8, fy = y - (b.dome ? b.w * .36 : 14), fl = new Path2D(), wv = Math.sin(t * 5 + i) * 5;
+      fl.rect(fx, fy - 70, 3, 70); fl.moveTo(fx + 3, fy - 70); fl.lineTo(fx + 40, fy - 60 + wv); fl.lineTo(fx + 3, fy - 48); fillPaper(fl, SUN[3], [3, 2, .2], .3); }
+  });
+}
+function waves(baseY, t, mood) {
+  WAVES.forEach((c, i) => {
+    const y0 = baseY + i * 52, p = new Path2D(), sh = Math.sin(t * 1.2 + i) * 18 + i * 40, wl = 120;
+    p.moveTo(-60, H + 10); p.lineTo(-60, y0);
+    for (let x = -60 - ((sh % wl) + wl); x < W + wl; x += wl) { p.quadraticCurveTo(x + wl * .25, y0 - 34, x + wl * .5, y0 - 6); p.arc(x + wl * .62, y0 - 14, 10, 3.6, 1.2, false); p.quadraticCurveTo(x + wl * .8, y0 + 8, x + wl, y0); }
+    p.lineTo(W + 60, H + 10); p.closePath(); fillPaper(p, mixHex(c, '#2C3640', mood * .5), [14, -4, .3]);
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.stroke(p); ctx.restore();
+  });
+}
+function goldBar(x, y, w, s = 1) {
+  const h = w * .34, top = new Path2D(); top.moveTo(x - w / 2, y); top.lineTo(x + w / 2, y); top.lineTo(x + w * .38, y - h); top.lineTo(x - w * .38, y - h); top.closePath();
+  fillPaper(top, SUN[0], [14, 7, .35]);
+  const face = new Path2D(); face.moveTo(x - w * .3, y - h * .2); face.lineTo(x + w * .3, y - h * .2); face.lineTo(x + w * .26, y - h * .8); face.lineTo(x - w * .26, y - h * .8); face.closePath();
+  fillPaper(face, '#FBDC73', [0, 0, 0], .3);
+  ctx.save(); ctx.fillStyle = '#B9741C'; ctx.font = F(900, w * .13); ctx.textAlign = 'center'; ctx.fillText('24K', x, y - h * .36); ctx.restore();
+}
+function barStack(cx, baseY, w, t, t0) {
+  const rows = [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]];
+  rows.forEach(([c, r], i) => popUp(t, t0 === null ? null : t0 + i * .07, baseY - r * w * .3, () => goldBar(cx + c * w * .78, baseY - r * w * .3, w), .45));
+}
+// headline strip: torn paper slapped on with overshoot
+function strip(text, x, y, size, bg, fg, rot, seed, t, t0, opts = {}) {
+  const k = t0 === null ? 1 : clamp((t - t0) / .32);
+  if (k <= 0) return;
+  const out = opts.out !== undefined ? eIO(clamp((t - opts.out) / .3)) : 0;
+  if (out >= 1) return;
+  ctx.save(); ctx.font = F(opts.w || 900, size); ctx.letterSpacing = (-size * .02) + 'px';
+  const tw = ctx.measureText(text).width, pw = tw + size * .7, ph = size * 1.22;
+  const s = lerp(1.5, 1, eBack(k)) * (1 - out * .2);
+  const shake = opts.shake ? Math.sin(t * 60) * 6 * Math.max(0, 1 - (t - t0) / .6) : 0;
+  ctx.translate(x + shake + out * (opts.outDx || 0), y - out * 300); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha = clamp(k * 3) * (1 - out);
+  fillPaper(tornRect(-pw / 2, -ph / 2, pw, ph, seed, 6), bg, [16, 8, .4], .5);
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, size * .06);
+  ctx.restore();
+}
+// layered paper letters (stacked cut-outs)
+function layered(text, x, y, size, cols, t, t0) {
+  const k = clamp((t - t0) / .5); if (k <= 0) return;
+  ctx.save(); ctx.font = F(900, size); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = (-size * .03) + 'px';
+  cols.forEach((c, i) => { const u = eBack(clamp(k * 1.6 - i * .2)); const off = (cols.length - 1 - i) * size * .035;
+    ctx.save(); ctx.translate(x + off, y + off); ctx.scale(u, u); if (i === 0) SH(24, 14, .45); ctx.fillStyle = c; ctx.fillText(text, 0, 0); ctx.restore(); });
+  ctx.restore();
+}
+
+// ════════ scene timing helpers ════════
+function mood(t) { // 0 = sunny, 1 = stormy (declines)
+  let m = 0;
+  for (const b of BEATS) if (b.bg === 'dark') m = Math.max(m, inv(b.t0 - .3, b.t0 + .5, t) * (1 - inv(b.t1 - .2, b.t1 + .6, t)));
+  return m;
+}
+function capWords(b) { // words of every caption chunk with estimated start times (by syllable-ish length)
+  const out = [];
+  b.caps.forEach((c, ci) => { const ws = c.text.split(' '), len = ws.map(w => Math.max(2, w.replace(/[^\w₹%]/g, '').length + 1)), tot = len.reduce((a, b) => a + b, 0);
+    let acc = 0; ws.forEach((w, i) => { out.push({ w, s: c.t + c.d * acc / tot, ci, chunkEnd: c.t + c.d }); acc += len[i]; }); });
+  return out;
+}
+
+// ════════ chart ════════
+function niceSteps(range, steps, n) { const raw = range / n; return steps.find(s => s >= raw) || steps[steps.length - 1]; }
+const fmtAxis = v => v >= 100000 ? '₹' + String(+(v / 100000).toFixed(2)) + 'L' : '₹' + String(+(v / 1000).toFixed(1)) + 'K';
+function drawChart(t, k) {
+  C = cam(t); const h = headAt(t);
+  ctx.save(); ctx.translate(540, CY1); ctx.scale(1, k); ctx.translate(-540, -CY1);
+  fillPaper(tornRect(CX0, CY0, CX1 - CX0, CY1 - CY0, 77, 6), CREAM, [26, 14, .45], .55);
+  ctx.save(); ctx.beginPath(); ctx.rect(CX0 + 10, CY0 + 10, CX1 - CX0 - 20, CY1 - CY0 - 20); ctx.clip();
+  // grid + labels
+  const vs = niceSteps(C.ymax - C.ymin, [1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000], 4);
+  ctx.font = F(700, 26); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = Math.ceil(C.ymin / vs) * vs; v <= C.ymax; v += vs) { const y = py(v); if (y < Y0 - 30 || y > Y1 + 4) continue;
+    ctx.strokeStyle = 'rgba(90,80,60,.18)'; ctx.lineWidth = 2; ctx.setLineDash([2, 10]); ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(CX1 - 20, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK2; ctx.fillText(fmtAxis(v), X0 - 14, y); }
+  const xs = niceSteps(C.xmax - C.xmin, [.25, .5, 1, 2, 5], 5);
+  ctx.textAlign = 'center'; ctx.font = F(700, 25);
+  for (let x = Math.ceil((C.xmin - .5) / xs) * xs + .5; x <= C.xmax; x += xs) { const X = px(x); if (X < X0 - 10 || X > CX1 - 30) continue; ctx.fillStyle = INK2; ctx.fillText(xs < 1 ? '' : String(Math.floor(x)), X, Y1 + 40); }
+  // area as paper strata + line
+  const pts = []; for (let x = 2000.5; x < h; x += .02) pts.push([x, valueAt(x)]); pts.push([h, valueAt(h)]);
+  const strata = [[0, '#F9DD6B'], [30, '#F6B544'], [62, '#EF8D3C']];
+  ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0 - 200, CX1 - X0, Y1 - Y0 + 200); ctx.clip();
+  strata.forEach(([off, col], i) => { const p = new Path2D(); p.moveTo(px(pts[0][0]), Y1 + 10); pts.forEach(([x, v]) => p.lineTo(px(x), py(v) + off)); p.lineTo(px(h), Y1 + 10); p.closePath(); fillPaper(p, col, [10, -3, .18], .45); });
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let i = 1; i < pts.length; i++) { const down = pts[i][1] < pts[i - 1][1] - 1;
+    ctx.strokeStyle = down ? RED : INK; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(px(pts[i - 1][0]), py(pts[i - 1][1])); ctx.lineTo(px(pts[i][0]), py(pts[i][1])); ctx.stroke(); }
+  for (const p of PTS) if (p.x <= h + 1e-6 && p.x >= C.xmin) { const X = px(p.x), Y = py(p.v); ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(X, Y, 7, 0, 6.28); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.restore();
+  // steep fx: ghost trail (slow) / speed streaks (fast)
+  const m = steepAt(t), hx = px(h), hy = py(valueAt(h));
+  if (m && t > m.ts && t < m.te + .2) {
+    if (t < m.tf) { for (let i = 1; i <= 5; i++) { const gx = headAt(t - i * .12); ctx.globalAlpha = .18 * (1 - i / 6); ctx.fillStyle = SUN[2]; ctx.beginPath(); ctx.arc(px(gx), py(valueAt(gx)), 22, 0, 6.28); ctx.fill(); } ctx.globalAlpha = 1; }
+    else { const g0 = headAt(t - .12), ang = Math.atan2(hy - py(valueAt(g0)), hx - px(g0)); ctx.strokeStyle = 'rgba(21,19,15,.35)'; ctx.lineWidth = 4;
+      for (let i = 0; i < 7; i++) { const o = (i - 3) * 16, L = 120 + (i % 3) * 50; ctx.beginPath(); ctx.moveTo(hx - Math.cos(ang) * 40 - Math.sin(ang) * o, hy - Math.sin(ang) * 40 + Math.cos(ang) * o); ctx.lineTo(hx - Math.cos(ang) * L - Math.sin(ang) * o, hy - Math.sin(ang) * L + Math.cos(ang) * o); ctx.stroke(); } }
+  }
+  // head coin
+  fillPaper(circ(hx, hy, 26), SUN[2], [10, 5, .4], .4); fillPaper(circ(hx, hy, 19), SUN[0], [0, 0, 0], .3);
+  ctx.fillStyle = '#9A5A12'; ctx.font = F(900, 24); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('₹', hx, hy + 1);
+  ctx.restore();
+  // year tag pinned to card corner
+  ctx.save(); ctx.font = F(900, 40); const lab = labelAt(h), tw = ctx.measureText(lab).width;
+  ctx.translate(CX1 - 30 - tw / 2 - 24, CY0 + 4); ctx.rotate(.03); fillPaper(tornRect(-tw / 2 - 22, -30, tw + 44, 60, 5, 4), INK, [8, 4, .3], .2);
+  ctx.fillStyle = YEL; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, 0, 3); ctx.restore();
+  // stamps
+  if (m) {
+    const sIn = inv(m.ts - .15, m.ts + .05, t) * (1 - inv(m.tf - .05, m.tf + .1, t)), fIn = inv(m.tf, m.tf + .12, t) * (1 - inv(m.te + .05, m.te + .35, t));
+    if (sIn > 0) { ctx.save(); ctx.globalAlpha = sIn; strip('SLOW-MO', 300, CY0 + 90, 54, CORAL, '#fff', -.05, 61, t, null); ctx.restore(); }
+    if (fIn > 0) { ctx.save(); ctx.globalAlpha = fIn; strip('5× SPEED ⚡', 330, CY0 + 90, 54, YEL, INK, .04, 62, t, m.tf); ctx.restore(); }
+  }
+  ctx.restore();
+}
+// annotation sticker (big %)
+function drawAnn(t) {
+  for (const b of BEATS) {
+    const id = b.ann; if (!id) continue; const a = ANN[id];
+    const t0 = b.type === 'steep' ? (MOTION.find(m => m.id === b.id).te - .05) : b.t0 + .05, t1 = b.type === 'steep' ? b.t1 + .1 : b.t1 + .05;
+    if (t < t0 || t > t1 + .3) continue;
+    const k = eBack(clamp((t - t0) / .4)), out = eIO(inv(t1, t1 + .3, t)), up = a.c === 'up';
+    ctx.save(); ctx.translate(330, CY0 + 200); ctx.rotate(-.06); ctx.scale(k * (1 - out), k * (1 - out));
+    ctx.font = F(900, 120); const tw = Math.max(ctx.measureText(a.big).width, 260);
+    fillPaper(tornRect(-tw / 2 - 34, -96, tw + 68, 190, 300 + a.x * 7 | 0, 7), up ? YEL : RED, [22, 12, .45], .5);
+    ctx.fillStyle = up ? INK : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(a.big, 0, 30);
+    ctx.font = F(800, 36); ctx.fillText(a.sub.toUpperCase(), 0, 78);
+    ctx.restore();
+  }
+}
+// captions: each word on its own paper box, pops in when spoken
+const CAPW = {}; for (const b of BEATS) if (b.caps) CAPW[b.id] = capWords(b);
+function captions(t, y0) {
+  const b = BEATS.find(b => t >= b.t0 && t < b.t1 && b.caps); if (!b) return;
+  const ws = CAPW[b.id]; let cur = -1; for (let i = 0; i < ws.length; i++) if (t >= ws[i].s - .05) cur = i;
+  if (cur < 0) return; const ci = ws[cur].ci; const line = ws.filter(w => w.ci === ci);
+  if (t > line[0].chunkEnd + .5 && ci < b.caps.length - 1) return;
+  ctx.save(); ctx.font = F(800, 58); const pad = 18, gap = 12, rows = []; let row = [], rw = 0;
+  for (const w of line) { const ww = ctx.measureText(w.w).width + pad * 2; if (rw + ww > 960 && row.length) { rows.push([row, rw - gap]); row = []; rw = 0; } row.push({ ...w, ww }); rw += ww + gap; }
+  rows.push([row, rw - gap]);
+  rows.forEach(([r, rwid], ri) => { let x = 540 - rwid / 2; const y = y0 + ri * 92;
+    r.forEach(w => { const idx = ws.indexOf(ws.find(q => q.s === w.s && q.w === w.w)); if (t >= w.s - .05) {
+        const k = eBack(clamp((t - w.s + .05) / .22)), active = idx === cur, caps = w.w === w.w.toUpperCase() && /[A-Z]/.test(w.w);
+        const bg = caps ? CORAL : active ? YEL : '#FFFFFF', fg = caps ? '#fff' : INK, rot = ((idx * 37) % 7 - 3) * .006;
+        ctx.save(); ctx.translate(x + w.ww / 2, y); ctx.rotate(rot); ctx.scale(k, k);
+        fillPaper(tornRect(-w.ww / 2, -42, w.ww, 84, idx * 13 + 3, 3), bg, [10, 6, .4], .35);
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(w.w, 0, 4); ctx.restore(); }
+      x += w.ww + gap; });
+  });
+  ctx.restore();
+}
+const atW = (id, w) => CAPW[id].find(q => q.w.replace(/[^\w]/g, '') === w).s;
+const HEAD = { start: 'SAAL 2000', m1: '2000 → 2008', s2011: '2011', a2011: '2011 KI CHHALAANG', m2: '3 SAAL GIRAAVAT', m3: 'HOLD = WAIT', s2020: 'CORONA 2020',
+  m4: 'WAR + INFLATION', s2025: '₹1 LAKH PAAR', speak: 'ALL-TIME HIGH', scrash: 'CRASH 2026', zoomout: 'POORI PICTURE' };
+function hud(t, k) {
+  const b = BEATS.find(b => t >= b.t0 && t < b.t1); if (!b || !HEAD[b.id]) return;
+  ctx.save(); ctx.globalAlpha = k;
+  const dark = b.bg === 'dark';
+  strip(HEAD[b.id], 540, 250, 78, dark ? RED : YEL, dark ? '#fff' : INK, -.025, 11 + b.t0 * 10 | 0, t, b.t0);
+  const v = valueAt(headAt(t));
+  strip(inr(v) + ' / 10g', 540, 420, 84, INK, YEL, .015, 12, t, null, { w: 900 });
+  ctx.restore();
+}
+
+// ════════ scenes ════════
+function world(t, opts) {
+  const md = mood(t);
+  sky(t, md);
+  ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .55; ctx.drawImage(FIBERS, 0, 0); ctx.restore();
+  const sunSink = md * 260;
+  popUp(t, opts.pop, opts.sunY + opts.sunR, () => sun(opts.sunX, opts.sunY + sunSink, opts.sunR, t));
+  const dr = t * 14;
+  popUp(t, opts.pop === null ? null : opts.pop + .1, opts.c1y + 60, () => cloud(((opts.c1x + dr) % 1400) - 160, opts.c1y, 120, 3));
+  popUp(t, opts.pop === null ? null : opts.pop + .15, opts.c2y + 60, () => cloud(((opts.c2x + dr * .7) % 1400) - 160, opts.c2y, 95, 8));
+  if (md > .05) { ctx.save(); ctx.globalAlpha = md; for (let i = 0; i < 26; i++) { const x = (i * 97 + t * 40) % W, y = ((i * 211) + t * 900) % H;
+      ctx.strokeStyle = 'rgba(220,230,240,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 14, y + 60); ctx.stroke(); } ctx.restore(); }
+  if (md < .9) for (let i = 0; i < 3; i++) { const bx = ((t * 60 + i * 380) % 1400) - 150; bird(bx, opts.birdY + i * 40 + Math.sin(t + i) * 12, 26 - i * 4, t, i); }
+  popUp(t, opts.pop === null ? null : opts.pop + .22, 1700, () => city(1700, t, md));
+  popUp(t, opts.pop === null ? null : opts.pop + .3, H, () => waves(1720, t, md));
+}
+function sheetWipe(t, tc) { // two torn paper sheets sweep up and off, covering the cut at tc
+  const cols = [CORAL, YEL];
+  cols.forEach((c, i) => { const u = inv(tc - .42 + i * .08, tc + .42 + i * .08, t); if (u <= 0 || u >= 1) return;
+    const y = lerp(H + 80, -H - 260, eIO(u)), p = new Path2D(), r = rng(500 + i + (tc * 10 | 0));
+    p.moveTo(-20, y + H + 200); p.lineTo(-20, y); tornLine(p, -20, y, W + 20, y - 60, r, 22, 26); p.lineTo(W + 20, y + H + 200); p.closePath();
+    fillPaper(p, c, [30, -14, .45], .5); });
+}
+
+function drawFrame(t) {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if (!GP) GP = ctx.createPattern(GRAIN, 'repeat');
+  if (t < T_CHART) {                                   // ── hooks
+    world(t, { pop: 0, sunX: 540, sunY: 1180, sunR: 250, c1x: 140, c1y: 1000, c2x: 900, c2y: 860, birdY: 700 });
+    const h = B('hook'), h2 = B('hook2'), cw = CAPW.hook, out = h2.t0 - .05;
+    barStack(540, 1560, 190, t, .35);
+    strip('GOLD MEIN', 520, 330, 110, YEL, INK, -.04, 21, t, h.caps[0].t, { out, outDx: -400 });
+    strip('LOSS?', 560, 500, 190, RED, '#fff', .03, 22, t, cw.find(w => w.w === 'LOSS').s, { out, outDx: 400, shake: true });
+    strip('SIRF BEWAKOOF', 540, 690, 92, '#FFFFFF', INK, -.02, 23, t, h.caps[1].t, { out, outDx: -400 });
+    strip('KAR SAKTE HAIN!', 560, 830, 80, CORAL, '#fff', .025, 24, t, h.caps[1].t + .35, { out, outDx: 400 });
+    if (t >= h2.t0 - .1) {
+      strip('JANIYE', 540, 470, 150, YEL, INK, -.03, 25, t, h2.caps[0].t);
+      strip('KAISE ↓', 560, 660, 150, CORAL, '#fff', .03, 26, t, h2.caps[0].t + .2);
+      strip('26 SAAL • 10 GRAM SONA', 540, 820, 50, INK, YEL, -.01, 27, t, h2.caps[0].t + .45, { w: 800 });
+    }
+  } else if (t < T_VERD) {                             // ── chart story
+    world(t, { pop: null, sunX: 860, sunY: 330, sunR: 120, c1x: 60, c1y: 560, c2x: 760, c2y: 140, birdY: 180 });
+    const k = eBack(clamp((t - T_CHART - .15) / .55));
+    drawChart(t, k); drawAnn(t); hud(t, clamp((t - T_CHART - .1) / .2));
+    captions(t, 1380);
+  } else if (t < T_FINAL) {                            // ── verdict
+    world(t, { pop: T_VERD - .1, sunX: 540, sunY: 930, sunR: 300, c1x: 120, c1y: 1180, c2x: 860, c2y: 1080, birdY: 640 });
+    const v = B('verdict');
+    barStack(540, 1560, 170, t, T_VERD + .2);
+    strip('₹4,400', 330, 300, 100, '#FFFFFF', INK, -.04, 31, t, v.caps[0].t);
+    strip('→ ₹1,26,000', 650, 450, 100, YEL, INK, .03, 32, t, v.caps[1].t);
+    strip('CRASH KE BAAD BHI', 540, 610, 64, INK, YEL, -.02, 33, t, atW('verdict', 'Crash'), { w: 800 });
+    layered('28×', 540, 1060, 380, [CORAL, YEL, '#FFFFFF'], t, v.caps[2].t);
+    strip('GUNA!', 760, 1130, 96, RED, '#fff', .06, 34, t, v.caps[2].t + .3, { shake: true });
+  } else {                                             // ── final message
+    world(t, { pop: T_FINAL - .1, sunX: 540, sunY: 1250, sunR: 340, c1x: 100, c1y: 1180, c2x: 900, c2y: 1060, birdY: 900 });
+    const f = B('final'), f2 = B('final2'), cw = CAPW.final, out = f2.t0 - .05;
+    const at = w => atW('final', w);
+    strip('DEKHA?', 540, 260, 150, YEL, INK, -.04, 41, t, f.caps[0].t, { out, outDx: -300 });
+    strip('SAMAJHDAAR INSAAN', 540, 430, 80, '#FFFFFF', INK, .02, 42, t, at('Samajhdaar'), { out, outDx: 300 });
+    strip('SONA KABHI', 540, 570, 80, '#FFFFFF', INK, -.02, 43, t, f.caps[1].t, { out, outDx: -300 });
+    strip('NUKSAAN MEIN', 540, 720, 110, RED, '#fff', .03, 44, t, at('NUKSAAN'), { out, outDx: 300, shake: true });
+    strip('NAHI BECHTA', 540, 870, 96, INK, YEL, -.02, 45, t, at('nahi'), { out, outDx: -300 });
+    if (t >= f2.t0 - .1) {
+      barStack(540, 1560, 190, t, f2.t0);
+      strip('KHAREEDO', 540, 420, 170, YEL, INK, -.04, 46, t, f2.caps[0].t);
+      strip('+ HOLD KARO', 540, 640, 140, CORAL, '#fff', .03, 47, t, f2.caps[1].t, { shake: true });
+    }
+    if (t >= T_END) {
+      ctx.save(); ctx.globalAlpha = inv(T_END, T_END + .3, t);
+      fillPaper(tornRect(110, 800, 860, 190, 91, 5), CREAM, [16, 8, .4], .4);
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = F(700, 30);
+      ctx.fillText('Data: 24K, ₹ per 10 g, India (IBJA / market averages)', 540, 860);
+      ctx.fillText('Sirf jaankari ke liye — financial advice nahi.', 540, 905);
+      ctx.fillText('Voice: AI narrator (Kokoro TTS)', 540, 950);
+      ctx.restore();
+    }
+  }
+  // cuts
+  sheetWipe(t, T_CHART); sheetWipe(t, T_VERD); sheetWipe(t, T_FINAL);
+  // grain + vignette + fades
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .35; ctx.fillStyle = GP; ctx.fillRect(0, 0, W, H); ctx.restore();
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * .38, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,15,25,.35)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  const fo = inv(DUR - .45, DUR, t); if (fo > 0) { ctx.fillStyle = `rgba(10,15,20,${fo})`; ctx.fillRect(0, 0, W, H); }
+}
+window.drawFrame = drawFrame; window.DUR = DUR;
+
+// ════════ player ════════
+window.ready = (async () => {
+  try { await Promise.all([F(900, 40), F(800, 40), F(700, 40), F(600, 40)].map(f => document.fonts.load(f, '₹0aA→×'))); } catch (e) {}
+  await document.fonts.ready;
+})();
+if (location.search.includes('render')) document.body.classList.add('render');
+else window.ready.then(() => {
+  const aud = document.getElementById('aud'), btn = document.getElementById('play'), snd = document.getElementById('snd');
+  const bar = document.getElementById('bar'), fill = document.getElementById('fill'), tm = document.getElementById('time');
+  let playing = false, t = 0, last = 0, hasAudio = false, muted = false;
+  aud.addEventListener('canplay', () => { hasAudio = true; });
+  aud.addEventListener('error', () => { hasAudio = false; snd.style.display = 'none'; });
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function setPlaying(p) {
+    if (p && t >= DUR - .05) t = 0;
+    playing = p; btn.textContent = p ? '❚❚ Pause' : (t >= DUR - .05 ? '↺ Replay' : '▶ Play');
+    if (hasAudio && !muted) { if (p) { aud.currentTime = t; aud.play().catch(() => {}); } else aud.pause(); }
+    last = performance.now();
+  }
+  btn.onclick = () => setPlaying(!playing); cv.onclick = () => setPlaying(!playing);
+  snd.onclick = () => { muted = !muted; snd.textContent = muted ? 'Sound off' : 'Sound on'; if (muted) aud.pause(); else if (playing && hasAudio) { aud.currentTime = t; aud.play().catch(() => {}); } };
+  bar.onclick = e => { const r = bar.getBoundingClientRect(); t = clamp((e.clientX - r.left) / r.width) * DUR; if (hasAudio) aud.currentTime = t; };
+  function loop(now) {
+    if (playing) { if (hasAudio && !muted && !aud.paused) t = aud.currentTime; else t += (now - last) / 1000; if (t >= DUR) { t = DUR; setPlaying(false); } }
+    last = now; drawFrame(t); fill.style.width = (t / DUR * 100) + '%'; tm.textContent = `${fmt(t)} / ${fmt(DUR)}`;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+});
+}
+</script>
+</body>
+</html>

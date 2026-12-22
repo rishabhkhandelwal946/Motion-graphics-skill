@@ -1,17 +1,18 @@
 // Deterministic frame renderer (skill render CLI contract).
-// node src/render.js --from <s> --to <s> --fps <n> --scale <0-1> --out <dir|file.mp4> [--jpg] [--audio file]
+// node src/render.js --from <s> --to <s> --fps <n> --scale <0-1> --out <dir|file.mp4> [--jpg] [--audio file] [--page reel.html]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2);
 const opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const from = +opt('from', 0), fps = +opt('fps', 30), scale = +opt('scale', 1), out = opt('out', 'renders/frames');
-const toMp4 = out.endsWith('.mp4'), audio = opt('audio');
+const toMp4 = out.endsWith('.mp4'), audio = opt('audio'), pageFile = opt('page', 'index.html');
+const VW = +opt('w', pageFile.includes('reel') ? 1080 : 1920), VH = +opt('h', pageFile.includes('reel') ? 1920 : 1080);
 (async () => {
   const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH } });
   page.on('pageerror', e => { console.error('PAGE ERROR', e.message); process.exit(2); });
-  await page.goto('file://' + path.resolve(__dirname, 'index.html') + '?render');
+  await page.goto('file://' + path.resolve(__dirname, pageFile) + '?render');
   await page.evaluate(async s => { await window.ready; window.setScale(s); }, scale);
   const to = Math.min(+opt('to', 9999), await page.evaluate(() => window.DUR));
   const n = Math.round((to - from) * fps);

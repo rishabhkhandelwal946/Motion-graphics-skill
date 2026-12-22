@@ -9,3 +9,4 @@
 - 2026-12-22 Whisper small.en QA: all lines recognised; only "lakh" → "lock" (intended /lɑːk/ pronunciation). Word timestamps clamped (Whisper stretches starts into pauses) → src/words.js.
 - 2026-12-22 Rebuilt src/index.html in paper-cut style; contact-sheet passes over the whole timeline.
 - 2026-12-22 Soundtrack rebuilt from the timeline (paper slides, heartbeat in slow-mo, risers into 5×, impacts), ducked under VO, −14 LUFS. Final render v2.
+- 2026-12-22 v3 feedback: Hinglish, ≤90 s, hooks ('Gold mein loss sirf bewakoof…'), bold minimal font, bolder palette, paper-cut like user's reference (pop-up paper diorama). Built src/reel.html (9:16), Kokoro hm_omega+am_onyx voice, Reel-style beat + sitar-like pluck soundtrack. 74.6 s.

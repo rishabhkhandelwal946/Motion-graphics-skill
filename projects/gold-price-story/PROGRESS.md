@@ -1,5 +1,8 @@
 # PROGRESS – gold-price-story   (updated 2026-12-22)
-Phase: DONE (v2)
+Phase: DONE (v3 Reel)
+Latest: v3 → renders/final/gold_reel_v3_web.mp4 (1080×1920, 30 fps, 74.6 s, Hinglish VO, pop-up paper diorama)
+  Pipeline: plan/beats_v3.json → scripts/make_vo_v3.py → scripts/make_audio_v3.py → node src/render.js --page reel.html ...
+  Whisper (small, Hindi) per-line check: plan/whisper_qa_v3.txt
 Current version: v2 → renders/final/gold_26_years_v2.mp4 (1920×1080, 30 fps, ≈4:18, H.264 + AAC 48 kHz, −14 LUFS)
 v1 (90 s, no narration, dark/Inter look) kept as gold_26_years_v1_web.mp4.
 

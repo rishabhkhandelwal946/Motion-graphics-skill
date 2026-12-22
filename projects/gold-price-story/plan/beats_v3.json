@@ -1,0 +1,30 @@
+{
+ "note": "v3 Reel (9:16, Hinglish). 'hi' = what the voice says (Devanagari, English words transliterated); 'cap' = on-screen Hinglish caption (Roman). '...' = short pause and a new caption chunk. ALL-CAPS words in cap are highlighted.",
+ "beats": [
+  {"id": "hook",   "type": "hook",  "hi": "गोल्ड में लॉस... सिर्फ़ बेवकूफ़ कर सकते हैं!", "cap": "Gold mein LOSS... sirf BEWAKOOF kar sakte hain!"},
+  {"id": "hook2",  "type": "hook2", "hi": "जानिए कैसे।", "cap": "Janiye KAISE."},
+  {"id": "start",  "type": "hold",  "hi": "साल दो हज़ार। दस ग्राम सोना... सिर्फ़ चार हज़ार चार सौ रुपये।", "cap": "Saal 2000. 10 gram sona... sirf ₹4,400."},
+  {"id": "m1",     "type": "move",  "to": 2008.5, "hi": "फिर धीरे-धीरे प्राइस बढ़ा... और दो हज़ार आठ के क्रैश के बाद, सब गोल्ड की तरफ़ भागे।", "cap": "Phir dheere-dheere price badha... aur 2008 ke crash ke baad, sab GOLD ki taraf bhaage."},
+  {"id": "s2011",  "type": "steep", "to": 2011.5, "hi": "अब देखो, दो हज़ार ग्यारह!", "cap": "Ab dekho, 2011!"},
+  {"id": "a2011",  "type": "hold",  "ann": "a2011", "hi": "एक साल में, बयालीस परसेंट की छलांग!", "cap": "Ek saal mein, 42% ki CHHALAANG!"},
+  {"id": "m2",     "type": "move",  "to": 2015.5, "bg": "dark", "hi": "लेकिन फिर... तीन साल गिरावट। डर के मारे लोगों ने बेच दिया... और लॉस बुक किया।", "cap": "Lekin phir... teen saal giraavat. Darr ke maare logon ne bech diya... aur LOSS book kiya."},
+  {"id": "m3",     "type": "move",  "to": 2019.5, "hi": "जिन्होंने होल्ड किया... उन्हें बस थोड़ा वेट करना पड़ा।", "cap": "Jinhone HOLD kiya... unhe bas thoda wait karna pada."},
+  {"id": "s2020",  "type": "steep", "to": 2020.5, "ann": "a2020", "hi": "फिर आया कोरोना... गोल्ड अड़तीस परसेंट ऊपर!", "cap": "Phir aaya Corona... gold 38% UPAR!"},
+  {"id": "m4",     "type": "move",  "to": 2024.5, "hi": "वॉर, इन्फ़्लेशन... सेंट्रल बैंक्स भी गोल्ड ख़रीदने लगे।", "cap": "War, inflation... central banks bhi GOLD khareedne lage."},
+  {"id": "s2025",  "type": "steep", "to": 2025.5, "ann": "a2025", "hi": "और दो हज़ार पच्चीस में... एक लाख पार!", "cap": "Aur 2025 mein... ₹1 lakh PAAR!"},
+  {"id": "speak",  "type": "steep", "to": 2026.08, "ann": "apeak", "hi": "जनवरी छब्बीस... एक लाख पचहत्तर हज़ार! ऑल-टाइम हाई!", "cap": "January 2026... ₹1,75,000! All-time HIGH!"},
+  {"id": "scrash", "type": "steep", "to": 2026.89, "ann": "acrash", "bg": "dark", "hi": "फिर आया क्रैश... उनतीस परसेंट नीचे। पैनिक में लोग फिर बेचने लगे।", "cap": "Phir aaya CRASH... 29% neeche. Panic mein log phir bechne lage."},
+  {"id": "zoomout","type": "zoomout","to": 2026.97, "hi": "पर पूरी पिक्चर देखो।", "cap": "Par poori PICTURE dekho."},
+  {"id": "verdict","type": "verdict","hi": "चार हज़ार चार सौ से... एक लाख छब्बीस हज़ार। क्रैश के बाद भी... अट्ठाईस गुना!", "cap": "₹4,400 se... ₹1,26,000. Crash ke baad bhi... 28 GUNA!"},
+  {"id": "final",  "type": "final", "hi": "देखा? समझदार इंसान... सोना कभी नुकसान में नहीं बेचता।", "cap": "Dekha? Samajhdaar insaan... sona kabhi NUKSAAN mein nahi bechta."},
+  {"id": "final2", "type": "final2","hi": "ख़रीदो... और होल्ड करो।", "cap": "KHAREEDO... aur HOLD karo."},
+  {"id": "end",    "type": "end",   "min": 2.2}
+ ],
+ "ann": {
+  "a2011": {"x": 2011.5, "big": "+42%", "sub": "1 saal mein", "c": "up"},
+  "a2020": {"x": 2020.5, "big": "+38%", "sub": "Corona year", "c": "up"},
+  "a2025": {"x": 2025.5, "big": "+33%", "sub": "₹1 lakh paar", "c": "up"},
+  "apeak": {"x": 2026.08, "big": "₹1.75L", "sub": "All-time high", "c": "up"},
+  "acrash": {"x": 2026.89, "big": "−29%", "sub": "Crash", "c": "down"}
+ }
+}
