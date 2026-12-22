@@ -1,0 +1,31 @@
+{
+ "note": "v4 Reel (9:16, Hinglish). 'hi' = spoken text (Devanagari, English words transliterated); 'cap' = on-screen caption (Roman Hinglish). '...' = new caption chunk + short pause. ALL-CAPS caption words are highlighted. CAGR: 2020 avg ₹48,651 → 2025 avg ₹1,03,870 = 2.135x in 5 yrs (16.4%/yr); mid-2000 ₹4,400 → Dec 2026 ₹1,26,000 = 28.6x in 26.5 yrs (13.5%/yr).",
+ "beats": [
+  {"id": "hook",   "type": "hook",  "hi": "गोल्ड में पैसा गँवाने वाले हर इंसान ने... एक ही गलती की है।", "cap": "Gold mein paisa gawaane wale har insaan ne... ek hi GALTI ki hai."},
+  {"id": "hook2",  "type": "hook2", "hi": "कौन सी? छब्बीस साल का डेटा... साठ सेकंड में।", "cap": "Kaun si? 26 saal ka DATA... 60 second mein."},
+  {"id": "start",  "type": "hold",  "hi": "साल दो हज़ार। दस ग्राम सोना... सिर्फ़ चार हज़ार चार सौ रुपये।", "cap": "Saal 2000. 10 gram sona... sirf ₹4,400."},
+  {"id": "m1",     "type": "move",  "to": 2008.5, "hi": "आठ साल में... लगभग तीन गुना।", "cap": "8 saal mein... lagbhag TEEN GUNA."},
+  {"id": "s2011",  "type": "steep", "to": 2011.5, "ann": "a2011", "hi": "फिर आई मंदी... और दो हज़ार ग्यारह में, बयालीस परसेंट की छलांग!", "cap": "Phir aayi mandi... aur 2011 mein, 42% ki CHHALAANG!"},
+  {"id": "m2",     "type": "move",  "to": 2015.5, "bg": "dark", "hi": "लेकिन अगले तीन साल... सिर्फ़ गिरावट। घबराकर लोगों ने बेच दिया।", "cap": "Lekin agle teen saal... sirf GIRAAVAT. Ghabraakar logon ne BECH diya."},
+  {"id": "m3",     "type": "move",  "to": 2019.5, "hi": "और जिन्होंने होल्ड किया... उनका पैसा वापस आया।", "cap": "Aur jinhone HOLD kiya... unka paisa wapas aaya."},
+  {"id": "s2020",  "type": "steep", "to": 2020.5, "ann": "a2020", "hi": "कोरोना आया... गोल्ड अड़तीस परसेंट ऊपर!", "cap": "Corona aaya... gold 38% UPAR!"},
+  {"id": "m4",     "type": "move",  "to": 2024.5, "hi": "वॉर, इन्फ्लेशन... और सेंट्रल बैंक्स की ख़रीदारी।", "cap": "War, inflation... aur central banks ki KHAREEDAARI."},
+  {"id": "s2025",  "type": "steep", "to": 2025.5, "ann": "a2025", "hi": "दो हज़ार पच्चीस में... एक लाख पार!", "cap": "2025 mein... ₹1 lakh PAAR!"},
+  {"id": "cagr",   "type": "cagr",  "hi": "अब सोचो... दो हज़ार बीस में एक लाख का सोना लेते... तो पाँच साल बाद, दो लाख साढ़े तेरह हज़ार! यानी हर साल... सोलह परसेंट से ज़्यादा।", "cap": "Ab socho... 2020 mein ₹1 lakh ka sona lete... toh 5 saal baad, ₹2,13,500! Yaani har saal... 16% se ZYADA."},
+  {"id": "speak",  "type": "steep", "to": 2026.08, "ann": "apeak", "hi": "और जनवरी छब्बीस में... एक लाख पचहत्तर हज़ार!", "cap": "Aur January 2026 mein... ₹1,75,000!"},
+  {"id": "scrash", "type": "steep", "to": 2026.89, "ann": "acrash", "bg": "dark", "hi": "फिर उनतीस परसेंट का क्रैश... और लोग फिर से बेचने लगे।", "cap": "Phir 29% ka CRASH... aur log phir se BECHNE lage."},
+  {"id": "zoomout","type": "zoomout","to": 2026.97, "hi": "रुको। पूरी पिक्चर देखो।", "cap": "Ruko. Poori PICTURE dekho."},
+  {"id": "verdict","type": "verdict","hi": "चार हज़ार चार सौ से... एक लाख छब्बीस हज़ार। क्रैश के बाद भी... अट्ठाईस गुना!", "cap": "₹4,400 se... ₹1,26,000. Crash ke baad bhi... 28 GUNA!"},
+  {"id": "reveal", "type": "reveal","hi": "तो वो एक गलती? डर के मारे... बेच देना।", "cap": "Toh wo ek GALTI? Darr ke maare... BECH dena."},
+  {"id": "final",  "type": "final", "hi": "देखा? समझदार इंसान... सोना कभी नुकसान में नहीं बेचता।", "cap": "Dekha? Samajhdaar insaan... sona kabhi NUKSAAN mein nahi bechta."},
+  {"id": "final2", "type": "final2","hi": "ख़रीदो... और होल्ड करो।", "cap": "KHAREEDO... aur HOLD karo."},
+  {"id": "end",    "type": "end",   "min": 2.0}
+ ],
+ "ann": {
+  "a2011": {"x": 2011.5, "big": "+42%", "sub": "1 saal mein", "c": "up"},
+  "a2020": {"x": 2020.5, "big": "+38%", "sub": "Corona year", "c": "up"},
+  "a2025": {"x": 2025.5, "big": "+33%", "sub": "₹1 lakh paar", "c": "up"},
+  "apeak": {"x": 2026.08, "big": "₹1.75L", "sub": "All-time high", "c": "up"},
+  "acrash": {"x": 2026.89, "big": "−29%", "sub": "Crash", "c": "down"}
+ }
+}

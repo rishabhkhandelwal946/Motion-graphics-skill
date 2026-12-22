@@ -1,5 +1,7 @@
 # PROGRESS – gold-price-story   (updated 2026-12-22)
-Phase: DONE (v3 Reel)
+Phase: DONE (v4 Reel)
+Latest: v4 → renders/final/gold_reel_v4_web.mp4 (1080×1920, 71 s). Voice: AI4Bharat Indic Parler-TTS 'Rohit' (venv /home/user/venv-parler, model sha256-verified), best of N takes by Whisper.
+  Pipeline: plan/beats_v4.json → scripts/parler_lines.py → scripts/make_timeline_v4.py → scripts/make_audio_v4.py → node src/render.js --page reel4.html
 Latest: v3 → renders/final/gold_reel_v3_web.mp4 (1080×1920, 30 fps, 74.6 s, Hinglish VO, pop-up paper diorama)
   Pipeline: plan/beats_v3.json → scripts/make_vo_v3.py → scripts/make_audio_v3.py → node src/render.js --page reel.html ...
   Whisper (small, Hindi) per-line check: plan/whisper_qa_v3.txt
