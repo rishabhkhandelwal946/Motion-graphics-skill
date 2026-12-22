@@ -1,0 +1,86 @@
+ok    0%  hook1    script: In the year two thousand... ten grams of gold cost just four thousand, four hundred rupees.
+                 heard:  In the year 2000, 10 grams of gold cost just 4,400 rupees.
+ok    7%  hook2    script: Twenty-six years later, in January twenty twenty-six... the same ten grams touched one lakh, seventy-five thousand.
+                 heard:  26 years later, in January 2026, the same 10 grams touched one lock, 75,000.
+ok    0%  hook3    script: Nearly forty times. But this journey... was never a straight line.
+                 heard:  Nearly 40 times, but this journey was never a straight line.
+ok    0%  title    script: This is the story of twenty-six years of gold. In seven chapters.
+                 heard:  This is the story of 26 years of gold in seven chapters.
+ok    0%  c1       script: Chapter one. The quiet years.
+                 heard:  Chapter 1 The Quiet Years
+ok    0%  m1       script: At the turn of the century, gold was the boring asset.
+                 heard:  At the turn of the century gold was the boring asset.
+ok    0%  a2001    script: In two thousand one, it actually got cheaper. Down two point three percent.
+                 heard:  In 2001 it actually got cheaper, down 2.3%.
+ok    0%  m2       script: For the next four years, it crept up slowly... from four thousand four hundred, to seven thousand.
+                 heard:  For the next four years it crept up slowly. from 4,400 to 7,000.
+ok    0%  c2       script: Chapter two. The slow burn.
+                 heard:  Chapter 2 The Slow Burn
+ok    0%  m3       script: Then the fire caught. Year after year, double-digit gains.
+                 heard:  Then the fire caught, year after year, double digit gains.
+ok    0%  a2007    script: In two thousand seven, gold crossed ten thousand rupees for the first time.
+                 heard:  In 2007, gold crossed 10,000 rupees for the first time.
+ok    0%  m4       script: Then, in two thousand eight, Lehman Brothers collapsed.
+                 heard:  Then in 2008, Lehman Brothers collapsed.
+ok    0%  a2008    script: Fear spread across the world... and money ran to gold.
+                 heard:  Fear spread across the world. And money ran to gold.
+ok    0%  c3       script: Chapter three. The crisis rally.
+                 heard:  Chapter 3 The Crisis Rally
+ok    0%  m5       script: The crisis did not end. The debt trouble spread from America to Europe.
+                 heard:  The crisis did not end. The debt trouble spread from America to Europe.
+ok    0%  s2011    script: Now... watch two thousand eleven.
+                 heard:  Now watch 2011.
+ok    0%  a2011    script: Up forty-two point seven percent, in a single year. The biggest jump of the century.
+                 heard:  Up 42.7% in a single year, the biggest jump of the century.
+ok    8%  m6       script: By two thousand twelve, ten grams cost thirty-one thousand rupees. Seven times the price of two thousand.
+                 heard:  By 2012, 10 grams cost 31,000 rupees, seven times the price of 2000.
+ok    0%  c4       script: Chapter four. The lost years.
+                 heard:  Chapter 4 The Lost Years
+ok    0%  m7       script: And then... gold ran out of steam. For three straight years, it fell.
+                 heard:  And then, gold ran out of steam for three straight years it fell.
+ok    0%  a2015    script: A taper tantrum, a higher import duty, and a strong dollar... pulled prices down fifteen percent.
+                 heard:  A taper tantrum, a higher import duty, and a strong dollar. Pulled prices down fifteen percent.
+ok    0%  m8       script: It took until two thousand eighteen, just to climb back to the old peak.
+                 heard:  It took until two thousand eighteen just to climb back to the old peak.
+ok    0%  c5       script: Chapter five. The pandemic spike.
+                 heard:  Chapter Five The Pandemic Spike
+ok    0%  m9       script: In two thousand nineteen, gold was rising again.
+                 heard:  In 2019 gold was rising again.
+ok    0%  s2020    script: Then... the world stopped.
+                 heard:  Then the world stopped.
+ok    0%  a2020    script: Lockdowns, rate cuts, and money printing. Gold jumped thirty-eight percent.
+                 heard:  Lockdowns, rate cuts and money printing, gold jumped 38%.
+ok    0%  m10      script: In twenty twenty-one... it paused to catch its breath.
+                 heard:  In 2021 it paused to catch its breath.
+ok    0%  c6       script: Chapter six. The gold rush.
+                 heard:  Chapter 6 The Gold Rush
+ok    0%  m11      script: Then came wars, and inflation. Central banks began buying gold at a record pace.
+                 heard:  Then came wars and inflation. Central banks began buying gold at a record pace.
+ok    0%  a2023    script: Twenty twenty-three... up twenty-four percent.
+                 heard:  2023 Up 24%
+ok    0%  m12      script: Twenty twenty-four... up another nineteen.
+                 heard:  2024 Up another nineteen
+ok    0%  s2025    script: And then... twenty twenty-five.
+                 heard:  And then 2025
+ok    8%  a2025    script: Gold smashed through the one lakh barrier. Up thirty-three percent, in a single year.
+                 heard:  Gold smashed through the one lock barrier, up 33% in a single year.
+ok    0%  c7       script: Chapter seven. The crash.
+                 heard:  Chapter 7 The Crash
+ok   11%  m13      script: By December, ten grams cost one lakh, thirty-three thousand rupees.
+                 heard:  By December, ten grams cost one lock, 33,000 rupees.
+ok    0%  speak    script: Then came January.
+                 heard:  Then came January.
+ok   12%  apeak    script: One lakh, seventy-five thousand rupees. An all-time high.
+                 heard:  One lock 75,000 rupees, an all-time high.
+ok    0%  scrash   script: And then... it fell.
+                 heard:  And then it fell.
+ok    9%  acrash   script: Twenty-nine percent, from record to rout. The worst quarter in thirteen years.
+                 heard:  29% from record to route, the worst quarter in 13 years.
+ok    0%  zoomout  script: Now, step back... and see the whole journey.
+                 heard:  Now step back and see the whole journey.
+!!   18%  verdict  script: Four thousand four hundred rupees... became one lakh, twenty-six thousand. Twenty-eight times... even after the crash.
+                 heard:  4,400 rupees. Became one lock 26,000, 28 times. Even after the crash.
+ok    0%  tiles    script: The biggest jump. The longest slump. And the steepest fall.
+                 heard:  The biggest jump, the longest slump and the steepest fall.
+ok    0%  final    script: Gold never moves in a straight line. But over the decades... it has kept its shine.
+                 heard:  Gold never moves in a straight line, but over the decades. It has kept its shine.

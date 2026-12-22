@@ -10,9 +10,10 @@ const toMp4 = out.endsWith('.mp4'), audio = opt('audio');
 (async () => {
   const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => { console.error('PAGE ERROR', e.message); process.exit(2); });
   await page.goto('file://' + path.resolve(__dirname, 'index.html') + '?render');
   await page.evaluate(async s => { await window.ready; window.setScale(s); }, scale);
-  const to = Math.min(+opt('to', 90), await page.evaluate(() => window.DUR));
+  const to = Math.min(+opt('to', 9999), await page.evaluate(() => window.DUR));
   const n = Math.round((to - from) * fps);
   let ff;
   if (toMp4) {

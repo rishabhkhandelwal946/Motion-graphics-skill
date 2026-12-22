@@ -1,4 +1,7 @@
 cache/
 renders/previews/
 assets/music/*.wav
-renders/final/gold_26_years_v1.mp4
+assets/vo/*.wav
+assets/mix.wav
+renders/final/*.mp4
+!renders/final/*_web.mp4

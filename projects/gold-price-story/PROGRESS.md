@@ -1,13 +1,15 @@
 # PROGRESS – gold-price-story   (updated 2026-12-22)
-Phase: DONE (v1)
-Current version: v1 → renders/final/gold_26_years_v1.mp4 (1920×1080, 30 fps, 90 s, H.264 + AAC 48 kHz, −14 LUFS)
-Done:
-- Data researched (plan/data.md), storyboard (plan/storyboard.md)
-- Scene code: src/index.html (deterministic drawFrame(t); also plays live in a browser)
-- Soundtrack: scripts/make_audio.py → assets/music/mix.wav (procedural, no licensed assets)
-- Contact-sheet checks over the whole timeline, full render v1
-Decisions:
-- No voiceover: the user asked for a text-led motion graphic, so the VO gate of the skill was skipped; story carried by headings + callouts.
-- 2000–2025 = annual averages; 2025-12 and 2026 = market levels on key dates (labelled on screen).
-Next step: optional VO script / 9:16 version if the user wants one.
-Key files: src/index.html, src/render.js, scripts/make_audio.py, scripts/preview.mjs, plan/*.md
+Phase: DONE (v2)
+Current version: v2 → renders/final/gold_26_years_v2.mp4 (1920×1080, 30 fps, ≈4:18, H.264 + AAC 48 kHz, −14 LUFS)
+v1 (90 s, no narration, dark/Inter look) kept as gold_26_years_v1_web.mp4.
+
+v2 changes (user feedback: too fast / too dense, no audio, "AI slop" look, generic font):
+- Narration: 43 lines, deep slightly gruff baritone (Kokoro TTS: 70% am_onyx + 30% bm_george, 0.88x, −1 st, warmth, light grit).
+  Generic deep narrator — explicitly not an imitation of any real person.
+- Whisper (user's repo rishabhkhandelwal946/whisper, small.en): transcript QA vs script (plan/whisper_qa.txt) + per-word timings → src/words.js for karaoke subtitles.
+- Whole timeline driven by the voice: plan/beats.json → scripts/make_vo.py → src/timeline.js.
+- Paper-cut look: paper textures, torn-paper sheet transitions, cut-paper chapter illustrations, gold-foil chart line, paper strata area, taped note cards.
+- Fonts: Fraunces (headlines/numbers), Caveat Brush (handwritten), Instrument Sans (labels/subtitles) — all OFL.
+- Steep moves (2011, 2020, 2025, Jan-2026 peak, 2026 crash): zoom in → first 10% of the segment in slow motion → 5× speed while zooming out, with stamps, letterbox, heartbeat, riser, confetti.
+Next step: optional Hindi narration / 9:16 version.
+Key files: plan/beats.json, scripts/make_vo.py, scripts/align_whisper.py, scripts/make_audio.py, src/index.html, src/render.js

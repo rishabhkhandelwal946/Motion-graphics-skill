@@ -1,0 +1,70 @@
+{
+  "_doc": "Single source of truth. make_vo.py voices every 'vo' line, measures it, and writes src/timeline.js with start/end times. 'min' = minimum seconds on screen. Steep beats: zoom in, slow motion for the first 10% of the segment, then 5x speed while zooming out.",
+  "beats": [
+    { "id": "hook1", "type": "hook1", "min": 4.2, "vo": "In the year two thousand... ten grams of gold cost just four thousand, four hundred rupees." },
+    { "id": "hook2", "type": "hook2", "min": 5.5, "vo": "Twenty-six years later, in January twenty twenty-six... the same ten grams touched one lakh, seventy-five thousand." },
+    { "id": "hook3", "type": "hook3", "min": 4.0, "vo": "Nearly forty times. But this journey... was never a straight line." },
+    { "id": "title", "type": "title", "min": 4.6, "vo": "This is the story of twenty-six years of gold. In seven chapters." },
+
+    { "id": "c1", "type": "card", "n": 1, "title": "The Quiet Years", "years": "2000 – 2005", "sub": "When gold was the boring asset nobody talked about.", "min": 3.6, "vo": "Chapter one. The quiet years." },
+    { "id": "m1", "type": "move", "to": 2001.5, "min": 2.6, "vo": "At the turn of the century, gold was the boring asset." },
+    { "id": "a2001", "type": "hold", "ann": "a2001", "min": 3.0, "vo": "In two thousand one, it actually got cheaper. Down two point three percent." },
+    { "id": "m2", "type": "move", "to": 2005.5, "min": 3.5, "vo": "For the next four years, it crept up slowly... from four thousand four hundred, to seven thousand." },
+
+    { "id": "c2", "type": "card", "n": 2, "title": "The Slow Burn", "years": "2006 – 2008", "sub": "Prices start climbing. Then Wall Street breaks.", "min": 3.6, "vo": "Chapter two. The slow burn." },
+    { "id": "m3", "type": "move", "to": 2007.5, "min": 2.8, "vo": "Then the fire caught. Year after year, double-digit gains." },
+    { "id": "a2007", "type": "hold", "ann": "a2007", "min": 3.0, "vo": "In two thousand seven, gold crossed ten thousand rupees for the first time." },
+    { "id": "m4", "type": "move", "to": 2008.5, "min": 2.4, "vo": "Then, in two thousand eight, Lehman Brothers collapsed." },
+    { "id": "a2008", "type": "hold", "ann": "a2008", "min": 2.6, "vo": "Fear spread across the world... and money ran to gold." },
+
+    { "id": "c3", "type": "card", "n": 3, "title": "The Crisis Rally", "years": "2009 – 2012", "sub": "The world panics. Gold becomes the safe harbour.", "min": 3.6, "vo": "Chapter three. The crisis rally." },
+    { "id": "m5", "type": "move", "to": 2010.5, "min": 3.0, "vo": "The crisis did not end. The debt trouble spread from America to Europe." },
+    { "id": "s2011", "type": "steep", "to": 2011.5, "vo": "Now... watch two thousand eleven." },
+    { "id": "a2011", "type": "hold", "ann": "a2011", "min": 3.4, "vo": "Up forty-two point seven percent, in a single year. The biggest jump of the century." },
+    { "id": "m6", "type": "move", "to": 2012.5, "min": 3.0, "vo": "By two thousand twelve, ten grams cost thirty-one thousand rupees. Seven times the price of two thousand." },
+
+    { "id": "c4", "type": "card", "n": 4, "red": true, "title": "The Lost Years", "years": "2013 – 2018", "sub": "What goes up... stalls.", "min": 3.6, "vo": "Chapter four. The lost years." },
+    { "id": "m7", "type": "move", "to": 2015.5, "min": 3.6, "vo": "And then... gold ran out of steam. For three straight years, it fell." },
+    { "id": "a2015", "type": "hold", "ann": "a2015", "min": 3.4, "vo": "A taper tantrum, a higher import duty, and a strong dollar... pulled prices down fifteen percent." },
+    { "id": "m8", "type": "move", "to": 2018.5, "min": 3.0, "vo": "It took until two thousand eighteen, just to climb back to the old peak." },
+
+    { "id": "c5", "type": "card", "n": 5, "title": "The Pandemic Spike", "years": "2019 – 2021", "sub": "A virus freezes the world. Gold catches fire.", "min": 3.6, "vo": "Chapter five. The pandemic spike." },
+    { "id": "m9", "type": "move", "to": 2019.5, "min": 2.2, "vo": "In two thousand nineteen, gold was rising again." },
+    { "id": "s2020", "type": "steep", "to": 2020.5, "vo": "Then... the world stopped." },
+    { "id": "a2020", "type": "hold", "ann": "a2020", "min": 3.2, "vo": "Lockdowns, rate cuts, and money printing. Gold jumped thirty-eight percent." },
+    { "id": "m10", "type": "move", "to": 2021.5, "min": 2.4, "vo": "In twenty twenty-one... it paused to catch its breath." },
+
+    { "id": "c6", "type": "card", "n": 6, "title": "The Gold Rush", "years": "2022 – 2025", "sub": "Wars, inflation, central banks hoarding. Records fall.", "min": 3.6, "vo": "Chapter six. The gold rush." },
+    { "id": "m11", "type": "move", "to": 2023.5, "min": 3.2, "vo": "Then came wars, and inflation. Central banks began buying gold at a record pace." },
+    { "id": "a2023", "type": "hold", "ann": "a2023", "min": 2.4, "vo": "Twenty twenty-three... up twenty-four percent." },
+    { "id": "m12", "type": "move", "to": 2024.5, "min": 2.2, "vo": "Twenty twenty-four... up another nineteen." },
+    { "id": "s2025", "type": "steep", "to": 2025.5, "vo": "And then... twenty twenty-five." },
+    { "id": "a2025", "type": "hold", "ann": "a2025", "min": 3.2, "vo": "Gold smashed through the one lakh barrier. Up thirty-three percent, in a single year." },
+
+    { "id": "c7", "type": "card", "n": 7, "red": true, "title": "The Crash", "years": "2026", "sub": "The higher it climbs...", "min": 3.6, "vo": "Chapter seven. The crash." },
+    { "id": "m13", "type": "move", "to": 2025.97, "min": 2.6, "vo": "By December, ten grams cost one lakh, thirty-three thousand rupees." },
+    { "id": "speak", "type": "steep", "to": 2026.08, "vo": "Then came January." },
+    { "id": "apeak", "type": "hold", "ann": "apeak", "min": 3.2, "vo": "One lakh, seventy-five thousand rupees. An all-time high." },
+    { "id": "scrash", "type": "steep", "to": 2026.89, "vo": "And then... it fell." },
+    { "id": "acrash", "type": "hold", "ann": "acrash", "min": 3.4, "vo": "Twenty-nine percent, from record to rout. The worst quarter in thirteen years." },
+    { "id": "m14", "type": "move", "to": 2026.97, "min": 2.0, "vo": "" },
+
+    { "id": "zoomout", "type": "zoomout", "min": 4.2, "vo": "Now, step back... and see the whole journey." },
+    { "id": "verdict", "type": "verdict", "min": 5.0, "vo": "Four thousand four hundred rupees... became one lakh, twenty-six thousand. Twenty-eight times... even after the crash." },
+    { "id": "tiles", "type": "tiles", "min": 3.6, "vo": "The biggest jump. The longest slump. And the steepest fall." },
+    { "id": "final", "type": "final", "min": 5.5, "vo": "Gold never moves in a straight line. But over the decades... it has kept its shine." },
+    { "id": "end", "type": "end", "min": 3.0, "vo": "" }
+  ],
+  "ann": {
+    "a2001":  { "x": 2001.5,  "c": "red",  "badge": "−2.3%",  "head": "Gold actually got cheaper", "sub": "2001 · world prices near a 20-year low" },
+    "a2007":  { "x": 2007.5,  "c": "gold", "badge": "+28.6%", "head": "Crosses ₹10,000 for the first time", "sub": "2007 · a steady climb" },
+    "a2008":  { "x": 2008.5,  "c": "gold", "badge": "+15.7%", "head": "Lehman Brothers collapses", "sub": "2008 · panic sends money into gold" },
+    "a2011":  { "x": 2011.5,  "c": "gold", "badge": "+42.7%", "head": "Biggest jump of the century", "sub": "2011 · euro debt crisis + US credit downgrade", "big": true },
+    "a2015":  { "x": 2015.5,  "c": "red",  "badge": "−15%",   "head": "Three straight years down", "sub": "2013–15 · taper tantrum, 10% import duty, strong dollar" },
+    "a2020":  { "x": 2020.5,  "c": "gold", "badge": "+38.1%", "head": "COVID-19: the world runs to safety", "sub": "2020 · lockdowns, rate cuts, money printing", "big": true },
+    "a2023":  { "x": 2023.5,  "c": "gold", "badge": "+24.0%", "head": "Central banks buy at a record pace", "sub": "2023 · wars and inflation fears" },
+    "a2025":  { "x": 2025.5,  "c": "gold", "badge": "+33.3%", "head": "The ₹1 lakh barrier falls", "sub": "2025 · tariff wars, weaker dollar", "big": true },
+    "apeak":  { "x": 2026.08, "c": "gold", "badge": "ALL-TIME HIGH", "head": "₹1,75,340 per 10 grams", "sub": "29 January 2026 · IBJA benchmark", "big": true },
+    "acrash": { "x": 2026.89, "c": "red",  "badge": "−29%",   "head": "From record to rout", "sub": "worst quarter in 13 years · ₹1.24 lakh by November", "big": true }
+  }
+}

@@ -4,3 +4,8 @@
 - 2026-12-22 Preview loop: fixed shine compositing on gold text (offscreen canvas), "Nearly 40×" layout, overlapping callouts (2007/2008), y-axis label collisions.
 - 2026-12-22 Procedural soundtrack (pad/sub/arp in Am, whooshes on wipes, impacts on jumps, riser + silence before the 2026 peak), loudnorm −14 LUFS / −1.5 dBTP.
 - 2026-12-22 Final render v1.
+- 2026-12-22 v2 feedback: slower, narrated, paper-cut style, bolder natural fonts, slow-mo + 5× on steep moves.
+- 2026-12-22 Narration script → plan/beats.json (43 lines). Voiced locally with Kokoro (deep blend), mastered; timeline derived from real line lengths (≈4:18).
+- 2026-12-22 Whisper small.en QA: all lines recognised; only "lakh" → "lock" (intended /lɑːk/ pronunciation). Word timestamps clamped (Whisper stretches starts into pauses) → src/words.js.
+- 2026-12-22 Rebuilt src/index.html in paper-cut style; contact-sheet passes over the whole timeline.
+- 2026-12-22 Soundtrack rebuilt from the timeline (paper slides, heartbeat in slow-mo, risers into 5×, impacts), ducked under VO, −14 LUFS. Final render v2.
